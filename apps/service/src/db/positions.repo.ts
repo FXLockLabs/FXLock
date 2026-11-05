@@ -94,8 +94,10 @@ export class PositionsRepo {
     return r.rows;
   }
 
-  async list(limit = 100): Promise<PositionRow[]> {
-    const r = await this.pool.query(`SELECT ${COLS} FROM positions ORDER BY id DESC LIMIT $1`, [limit]);
+  async list(limit = 100, hedger?: string): Promise<PositionRow[]> {
+    const r = hedger
+      ? await this.pool.query(`SELECT ${COLS} FROM positions WHERE hedger = $2 ORDER BY id DESC LIMIT $1`, [limit, hedger])
+      : await this.pool.query(`SELECT ${COLS} FROM positions ORDER BY id DESC LIMIT $1`, [limit]);
     return r.rows;
   }
 

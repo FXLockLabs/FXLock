@@ -21,4 +21,12 @@ export const MIGRATIONS = [
      key   text PRIMARY KEY,
      value text NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS faucet_grants (
+     id          bigserial PRIMARY KEY,
+     address     text NOT NULL,
+     amount      numeric NOT NULL,
+     tx          text NOT NULL,
+     granted_at  timestamptz NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS faucet_grants_address ON faucet_grants (address, granted_at)`,
 ];

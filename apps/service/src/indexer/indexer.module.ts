@@ -1,4 +1,4 @@
-import { Controller, Get, Module, NotFoundException, Param, ParseIntPipe } from "@nestjs/common";
+import { Controller, Get, Module, NotFoundException, Param, ParseIntPipe, Query } from "@nestjs/common";
 import { PositionsRepo } from "../db/positions.repo";
 import { StellarTxService } from "../stellar/stellar-tx.service";
 import { IndexerService } from "./indexer.service";
@@ -13,9 +13,10 @@ export class PositionsController {
     private readonly stellar: StellarTxService,
   ) {}
 
+  /** GET /positions[?hedger=G...] */
   @Get("positions")
-  list() {
-    return this.repo.list();
+  list(@Query("hedger") hedger?: string) {
+    return this.repo.list(100, hedger || undefined);
   }
 
   @Get("positions/:id")
@@ -32,7 +33,8 @@ export class PositionsController {
       this.stellar.view(this.stellar.forwardCall("get_vault", [])),
       this.stellar.view(this.stellar.forwardCall("get_exposure", [])),
     ]);
-    return toJson({ vault, exposure });
+    const config = await this.stellar.view(this.stellar.forwardCall("get_config", []));
+    return toJson({ vault, exposure, config });
   }
 }
 

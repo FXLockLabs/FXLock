@@ -67,6 +67,27 @@ export class AppConfig {
       .filter(Boolean)
       .map(Number);
   }
+  /** Test USDC Stellar Asset Contract. */
+  get usdcSacId() {
+    return this.str("USDC_SAC_ID");
+  }
+  /** Secret of the test USDC issuer; the faucet is disabled when unset. */
+  get issuerSecret(): string | undefined {
+    return this.env.get<string>("ISSUER_SECRET") || undefined;
+  }
+  /** USDC minted per faucet request (whole USDC). */
+  get faucetAmountUsdc() {
+    return this.num("FAUCET_AMOUNT_USDC", 10_000);
+  }
+  /** Max USDC per address per 24h (whole USDC). */
+  get faucetDailyCapUsdc() {
+    return this.num("FAUCET_DAILY_CAP_USDC", 50_000);
+  }
+  /** Comma-separated allowed browser origins; "*" (default) allows any. */
+  get corsOrigins(): string[] | true {
+    const v = (this.env.get<string>("CORS_ORIGINS") ?? "*").trim();
+    return v === "*" ? true : v.split(",").map((s) => s.trim()).filter(Boolean);
+  }
   get keeperEnabled() {
     return this.bool("KEEPER_ENABLED", true);
   }

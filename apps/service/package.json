@@ -23,6 +23,7 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
+    "@fxlock/test-vectors": "workspace:*",
     "@nestjs/testing": "^12.3.3",
     "@swc/core": "^1.16.21",
     "@types/pg": "^8.23.1",

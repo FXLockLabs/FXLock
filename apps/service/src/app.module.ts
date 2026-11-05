@@ -8,6 +8,7 @@ import { IndexerModule } from "./indexer/indexer.module";
 import { KeeperModule } from "./keeper/keeper.service";
 import { QuoteModule } from "./quote/quote.module";
 import { StellarModule } from "./stellar/stellar-tx.service";
+import { WalletModule } from "./wallet/wallet.module";
 
 /** Env files are looked up in the service directory first, then the repo root. */
 const ENV_FILES = [".env", "../../.env"];
@@ -26,6 +27,7 @@ class AppConfigModule {}
     QuoteModule,
     IndexerModule,
     KeeperModule,
+    WalletModule,
   ],
   controllers: [HealthController],
 })

@@ -22,6 +22,9 @@ at the repo root tells Railway to use it, health-check `/health` and run **one r
 | `KEEPER_SECRET` | output of `stellar keys show fxlock-keeper` |
 | `HOLD_POSITION_IDS` | `0` — **required**, see below |
 | `INDEXER_START_LEDGER` | `5570458` (forward contract deploy ledger) |
+| `USDC_SAC_ID` | `CAYCZJWT3KFC7V3W6RD77SIWLODNEI3AV3MVP7TI655HSDJNBIJCYCMI` |
+| `ISSUER_SECRET` | output of `stellar keys show fxlock-usdc-issuer` (enables the faucet) |
+| `CORS_ORIGINS` | URL of the web app, e.g. `https://fxlock-web.up.railway.app` |
 | `SPREAD_BPS` / `FEE_BPS` | `20` / `10` |
 | `QUOTE_TTL_SEC` / `KEEPER_DELAY_SEC` | `120` / `120` |
 

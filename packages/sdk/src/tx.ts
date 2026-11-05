@@ -3,6 +3,7 @@
 
 import {
   Address,
+  Asset,
   BASE_FEE,
   Contract,
   Keypair,
@@ -80,6 +81,31 @@ export class SorobanTx {
     if (rpc.Api.isSimulationError(sim)) throw new SimulationFailed(decodeErrorText(sim.error), sim.error);
     const ret = (sim as rpc.Api.SimulateTransactionSuccessResponse).result?.retval;
     return ret ? scValToNative(ret) : undefined;
+  }
+
+  /**
+   * Simulate and assemble a contract call for `source`, returning the unsigned
+   * transaction XDR (base64) for an external wallet (e.g. Freighter) to sign.
+   * Throws SimulationFailed if the call would fail.
+   */
+  async prepare(source: string, call: Call): Promise<string> {
+    const tx = await this.build(source, this.op(call), String(Number(BASE_FEE) * 10));
+    const sim = await this.server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw new SimulationFailed(decodeErrorText(sim.error), sim.error);
+    return rpc.assembleTransaction(tx, sim).build().toXDR();
+  }
+
+  /** Unsigned classic `changeTrust` transaction for `code:issuer`. */
+  async prepareTrustline(source: string, code: string, issuer: string): Promise<string> {
+    const tx = await this.build(source, Operation.changeTrust({ asset: new Asset(code, issuer) }));
+    return tx.toXDR();
+  }
+
+  /** Submit a transaction signed elsewhere and wait for the result. */
+  async submitXdr(signedXdr: string): Promise<TxResult> {
+    const tx = TransactionBuilder.fromXDR(signedXdr, this.networkPassphrase);
+    if (!("operations" in tx)) throw new Error("fee-bump transactions are not supported");
+    return this.sendAndWait(tx as ReturnType<TransactionBuilder["build"]>);
   }
 
   /** Simulate, assemble, sign, send and wait. Throws SimulationFailed if it would fail. */
