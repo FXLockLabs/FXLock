@@ -1,0 +1,29 @@
+{
+  "name": "@fxlock/service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FXLock off-chain service: quote signer, event indexer, settlement keeper.",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:dev": "tsc -p tsconfig.build.json && node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fxlock/sdk": "workspace:*",
+    "@nestjs/common": "^12.3.3",
+    "@nestjs/config": "^12.1.0",
+    "@nestjs/core": "^12.3.3",
+    "@nestjs/platform-express": "^12.3.3",
+    "@nestjs/schedule": "^12.0.2",
+    "@stellar/stellar-sdk": "^17.4.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.3.3",
+    "@swc/core": "^1.16.21",
+    "unplugin-swc": "^2.0.0"
+  }
+}

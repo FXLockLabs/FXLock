@@ -1,0 +1,32 @@
+# Vietnamese-language docs (local only, never committed)
+CLAUDE.md
+*.vi.md
+docs/vi/
+
+# Rust / Soroban
+target/
+*.wasm
+!contracts/**/fixtures/*.wasm
+test_snapshots/
+
+# Node / pnpm
+node_modules/
+dist/
+coverage/
+.pnpm-store/
+*.tsbuildinfo
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Stellar CLI local state
+.stellar/
+.soroban/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.log

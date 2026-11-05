@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Payoff vectors. Amounts are integer strings: USDC and notional use 7 decimals, prices use 14 decimals. Populated in step 2.",
+  "vectors": []
+}
