@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "quote_hash = sha256(XDR(ScVal(Quote))). Expected hash cross-checked against the on-chain quote_hash view of the Testnet forward contract.",
+  "vectors": [
+    {
+      "name": "testnet_buy_eur",
+      "quote": {
+        "contract": "CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS",
+        "hedger": "GDBMBGIMX3P4IIKVRNODEQVZXG22IV7IRARSRLVUHJKHLYIKNVZHMWG6",
+        "side": "BuyEUR",
+        "notional": "10000000000",
+        "strike": "112576412512468",
+        "cap_bps": 1000,
+        "maturity": 1793900100,
+        "fee": "1100000",
+        "quote_expiry": 1793866000,
+        "nonce": 42
+      },
+      "hash": "3986f9615d3d154a6ba009eec76df41be608cdc4e2f45e5cdb936a9c7ddbecdb"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "usdc_sac": "CAYCZJWT3KFC7V3W6RD77SIWLODNEI3AV3MVP7TI655HSDJNBIJCYCMI",
+  "usdc_asset": "USDC:GCIQYRKAMFJOQJ2KKUALPE6FOI7BTXHURLCBSKHDBZLJEVILC3CGJTQQ",
+  "forward_contract": "CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS",
+  "forward_wasm_hash": "029cbe4a4908e7d894523185d660d7924408506aeacddd8a178019223f0ff8df",
+  "deployed_at": "2026-11-05T10:52:21Z",
+  "network": "testnet",
+  "reflector_fx": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+  "admin": "GBOX5RBKB4U3XMUOTYMWRX3DOH7C4MWJR34AHZBFGZKNVHETS4RVQGGI",
+  "usdc_issuer": "GCIQYRKAMFJOQJ2KKUALPE6FOI7BTXHURLCBSKHDBZLJEVILC3CGJTQQ",
+  "quoter": "GDCLSBA7JKCZOH6FXACGQU72SSF6PHEBXLAFYSFEHBDJV42AHFA2I33N",
+  "keeper": "GBBXFA3ZIFQYH6NQEMBSWVKHG4RTARSG7LFXDD25MJHNIAPDL7V4KBXF",
+  "lp": "GALIDG4EUP7M2SYT6UDL5EXZSW2LGRD46A2XL467WHD2U6F7HTPUDTJT",
+  "hedger": "GDBMBGIMX3P4IIKVRNODEQVZXG22IV7IRARSRLVUHJKHLYIKNVZHMWG6",
+  "hold_positions": [
+    {
+      "id": 0,
+      "open_tx": "4af2d60c7893e90222e8046fff60be03afba2fbd8848c5db582d2d53a727ffb3",
+      "maturity": 1793876700,
+      "maturity_iso": "2026-11-05T11:05:00.000Z",
+      "settle_rejected_after_iso": "2026-11-06T11:15:00.000Z",
+      "note": "keeper must skip (hold = true); settle -> InsufficientTicks, then refund, > 24h after maturity"
+    }
+  ],
+  "deploy_tx": "4c571d3cf17cb7187b6e1ad66682e3312b7c2c22b3013d267af8b7164d7983a7",
+  "evidence": {
+    "lp_deposit": {
+      "tx": "0172312e7a8386f15584495649851dea5129ec43e83351410ba27c6de9c376b1",
+      "amount_usdc": 200000
+    }
+  },
+  "config": {
+    "max_cap_bps": 2000,
+    "max_notional_eur": 1000000,
+    "max_net_exposure_eur": 500000,
+    "max_tenor_days": 90,
+    "min_ticks": 4,
+    "grace_sec": 43200,
+    "tick_sec": 300
+  }
+}

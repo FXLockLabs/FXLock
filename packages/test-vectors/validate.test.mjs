@@ -23,3 +23,9 @@ test("vector names are unique", () => {
   const names = math.payoff.map((v) => v.name);
   assert.equal(new Set(names).size, names.length);
 });
+
+test("quote.json has hex hashes", () => {
+  const q = JSON.parse(readFileSync(new URL("./vectors/quote.json", import.meta.url), "utf8"));
+  assert.ok(q.vectors.length > 0);
+  for (const v of q.vectors) assert.match(v.hash, /^[0-9a-f]{64}$/);
+});

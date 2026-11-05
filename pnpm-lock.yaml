@@ -228,6 +228,12 @@ importers:
 
   packages/test-vectors: {}
 
+  scripts:
+    dependencies:
+      '@fxlock/sdk':
+        specifier: workspace:*
+        version: link:../packages/sdk
+
 packages:
 
   '@borewit/text-codec@0.2.3':

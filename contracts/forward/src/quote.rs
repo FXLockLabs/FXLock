@@ -42,3 +42,68 @@ pub fn verify(env: &Env, pubkey: &BytesN<32>, hash: &BytesN<32>, sig: &BytesN<64
     env.crypto()
         .ed25519_verify(pubkey, &hash.clone().into(), sig);
 }
+
+#[cfg(test)]
+mod test {
+    extern crate std;
+
+    use super::*;
+    use soroban_sdk::{Env, String};
+
+    #[derive(serde::Deserialize)]
+    struct File {
+        vectors: std::vec::Vec<Vector>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Vector {
+        name: std::string::String,
+        quote: Q,
+        hash: std::string::String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Q {
+        contract: std::string::String,
+        hedger: std::string::String,
+        side: std::string::String,
+        notional: std::string::String,
+        strike: std::string::String,
+        cap_bps: u32,
+        maturity: u64,
+        fee: std::string::String,
+        quote_expiry: u64,
+        nonce: u64,
+    }
+
+    /// Same vectors as packages/sdk/test/quote.test.ts.
+    #[test]
+    fn quote_hash_matches_shared_vectors() {
+        let env = Env::default();
+        let file: File = serde_json::from_str(include_str!(
+            "../../../packages/test-vectors/vectors/quote.json"
+        ))
+        .unwrap();
+        for v in file.vectors {
+            let addr = |s: &str| Address::from_string(&String::from_str(&env, s));
+            let q = Quote {
+                contract: addr(&v.quote.contract),
+                hedger: addr(&v.quote.hedger),
+                side: match v.quote.side.as_str() {
+                    "BuyEUR" => Side::BuyEUR,
+                    _ => Side::SellEUR,
+                },
+                notional: v.quote.notional.parse().unwrap(),
+                strike: v.quote.strike.parse().unwrap(),
+                cap_bps: v.quote.cap_bps,
+                maturity: v.quote.maturity,
+                fee: v.quote.fee.parse().unwrap(),
+                quote_expiry: v.quote.quote_expiry,
+                nonce: v.quote.nonce,
+            };
+            let got = hash(&env, &q).to_array();
+            let hex: std::string::String = got.iter().map(|b| std::format!("{b:02x}")).collect();
+            assert_eq!(hex, v.hash, "vector {}", v.name);
+        }
+    }
+}

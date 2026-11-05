@@ -1,0 +1,13 @@
+{
+  "name": "@fxlock/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Testnet deploy / demo scripts. Run with Node >= 23.6 (native TS type stripping).",
+  "scripts": {
+    "open-hold": "node open-hold-position.ts"
+  },
+  "dependencies": {
+    "@fxlock/sdk": "workspace:*"
+  }
+}
