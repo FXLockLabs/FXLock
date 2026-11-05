@@ -3,6 +3,8 @@
 //! permissionlessly at maturity from a SEP-40 oracle.
 #![no_std]
 
+pub mod math;
+
 use soroban_sdk::{contract, contractimpl, Env};
 
 #[contract]

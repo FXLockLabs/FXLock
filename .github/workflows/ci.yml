@@ -40,6 +40,8 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Test vectors are up to date with generate.py
+        run: python3 packages/test-vectors/generate.py && git diff --exit-code packages/test-vectors
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck

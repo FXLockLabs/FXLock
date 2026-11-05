@@ -1,14 +1,25 @@
-// Sanity check that every vector file is valid JSON with the expected shape.
+// Sanity checks on the shared vectors so a broken regeneration fails fast.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
-const dir = new URL("./vectors/", import.meta.url);
+const math = JSON.parse(readFileSync(new URL("./vectors/math.json", import.meta.url), "utf8"));
 
-for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-  test(`${file} is well-formed`, () => {
-    const data = JSON.parse(readFileSync(new URL(file, dir), "utf8"));
-    assert.equal(typeof data.version, "number");
-    assert.ok(Array.isArray(data.vectors));
-  });
-}
+test("math.json has the expected shape", () => {
+  assert.equal(math.version, 1);
+  assert.ok(math.payoff.length >= 50);
+  assert.ok(math.fee.length > 0);
+  assert.ok(math.mean_price.length > 0);
+});
+
+test("every payoff vector conserves 2 * collateral", () => {
+  for (const v of math.payoff) {
+    const c = BigInt(v.collateral);
+    assert.equal(BigInt(v.hedger_out) + BigInt(v.vault_out), 2n * c, v.name);
+  }
+});
+
+test("vector names are unique", () => {
+  const names = math.payoff.map((v) => v.name);
+  assert.equal(new Set(names).size, names.length);
+});
