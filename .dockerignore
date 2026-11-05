@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+target
+.git
+.github
+contracts
+docs
+deployments
+test_snapshots
+**/*.log
+# Never ship local secrets into an image.
+**/.env
+**/.env.*
+!**/.env.example
+CLAUDE.md
