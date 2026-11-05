@@ -1,76 +1,111 @@
-# Deploying the service to Railway
+# Deploying to Railway
 
-Two Railway services are built from this repo (both with the **repo root** as build context):
+The hosted demo runs as three Railway services in one project:
 
-| Service | Config file (Settings → Config-as-code) | Image |
+| Service | Source | Variables |
 | --- | --- | --- |
-| `fxlock-service` (quote, indexer, keeper, wallet API, faucet) | `apps/service/railway.json` | `apps/service/Dockerfile` |
-| `fxlock-web` (hedger / LP web app, Freighter) | `apps/web/railway.json` | `apps/web/Dockerfile` (nginx) |
+| `Postgres` | Railway PostgreSQL template | None. Railway creates `DATABASE_URL`. The schema is created when `api` boots. |
+| `api` | This repo, [`apps/service/Dockerfile`](../apps/service/Dockerfile) | [`apps/service/railway.env.example`](../apps/service/railway.env.example) |
+| `web` | This repo, [`apps/web/Dockerfile`](../apps/web/Dockerfile) | [`apps/web/railway.env.example`](../apps/web/railway.env.example) |
 
-`fxlock-service` must run **one replica** (the keeper is a cron inside the process).
+`api` is the NestJS service: quote signer, event indexer, settlement keeper, wallet
+endpoints and the test USDC faucet. **Run exactly one replica** (the keeper is a cron in
+the process). `web` is the static app served by Caddy.
 
-## 1. Project
+Both app services build from the **repo root**: the Dockerfiles need the pnpm workspace.
+Contracts are already deployed (see [`deployments.md`](../deployments.md)); nothing
+on-chain is created by a deploy.
 
-1. New project → *Deploy from GitHub repo* → `FXLockLabs/fxlock` (root directory: repo root).
-2. Add a **PostgreSQL** database to the same project.
+**Keep the service names exactly** `Postgres`, `api` and `web`. The variable files use
+reference variables such as `${{Postgres.DATABASE_URL}}`, `${{web.RAILWAY_PUBLIC_DOMAIN}}`
+and `${{api.RAILWAY_PUBLIC_DOMAIN}}`, which resolve by service name.
 
-## 2. Variables
+**Settings live in the dashboard.** Config as Code is not applied to services created
+after 2026-08-28, so `apps/*/railway.json` is kept only as a reference. The steps below
+set the same values by hand, and `RAILWAY_DOCKERFILE_PATH` (in the variable files) makes
+Railway use the Dockerfiles.
 
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (reference to the Railway Postgres) |
-| `FORWARD_CONTRACT_ID` | `CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS` |
-| `REFLECTOR_FX_ID` | `CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W` |
-| `STELLAR_RPC_URL` | `https://soroban-testnet.stellar.org` |
-| `STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-| `QUOTER_SECRET` | output of `stellar keys show fxlock-quoter` |
-| `KEEPER_SECRET` | output of `stellar keys show fxlock-keeper` |
-| `HOLD_POSITION_IDS` | `0` — **required**, see below |
-| `INDEXER_START_LEDGER` | `5570458` (forward contract deploy ledger) |
-| `USDC_SAC_ID` | `CAYCZJWT3KFC7V3W6RD77SIWLODNEI3AV3MVP7TI655HSDJNBIJCYCMI` |
-| `ISSUER_SECRET` | output of `stellar keys show fxlock-usdc-issuer` (enables the faucet) |
-| `CORS_ORIGINS` | URL of the web app, e.g. `https://fxlock-web.up.railway.app` |
-| `SPREAD_BPS` / `FEE_BPS` | `20` / `10` |
-| `QUOTE_TTL_SEC` / `KEEPER_DELAY_SEC` | `120` / `120` |
+## 1. Create the project
 
-`PORT` is injected by Railway. Mark the two secrets as sealed variables.
+1. Push the repo to GitHub. If it is private, give Railway access to the `FXLockLabs` organization.
+2. Create a Railway project and add **PostgreSQL**. Keep the name `Postgres`.
+3. Add two services from the GitHub repo and rename them `api` and `web`.
+4. For **both** services, open **Settings → Networking** and generate a public domain
+   **before** the first deploy. Until then `RAILWAY_PUBLIC_DOMAIN` resolves to an empty string.
 
-### Web app variables
+## 2. `api` service
 
-| Variable | Value |
-| --- | --- |
-| `API_URL` | public URL of `fxlock-service`, e.g. `https://fxlock-service.up.railway.app` |
+1. **Settings**
+   - **Root Directory**: empty (repo root). **Custom Build Command**: empty.
+   - **Custom Start Command**: `node /app/apps/service/dist/main.js`
+   - **Healthcheck Path**: `/health`, timeout `120`. **Replicas**: `1`. **Restart policy**: on failure.
+2. **Variables → Raw Editor**: paste [`apps/service/railway.env.example`](../apps/service/railway.env.example),
+   then fill the three secrets from your machine (they are Testnet keys):
 
-`API_URL` is written into `/config.js` when the container starts, so changing it needs a
-restart, not a rebuild. Set the service's `CORS_ORIGINS` to the web app URL.
+   | Variable | Command |
+   | --- | --- |
+   | `QUOTER_SECRET` | `stellar keys show fxlock-quoter` |
+   | `KEEPER_SECRET` | `stellar keys show fxlock-keeper` |
+   | `ISSUER_SECRET` | `stellar keys show fxlock-usdc-issuer` (the faucet is disabled without it) |
 
-## 3. Checks after deploy
+   **`HOLD_POSITION_IDS=0` must be set before the first start.** Position #0 is the
+   evidence position for `InsufficientTicks` + refund; while its maturity ticks are still in
+   the oracle history a keeper without this variable would settle it.
+3. Deploy. The log shows `schema up to date` and `FXLock service listening on :<port>`, then
+   one keeper line per minute (`[Keeper] round: … on hold: #0`).
+
+## 3. `web` service
+
+1. **Settings**
+   - **Root Directory** and **Custom Build Command**: empty.
+   - **Custom Start Command**: `sh /usr/local/bin/start-web.sh`. The runtime image is Caddy
+     and has no `pnpm`, so a detected `pnpm start` fails there. The script writes
+     `/config.js` from `API_URL` and then runs Caddy.
+   - **Healthcheck Path**: `/`.
+2. **Variables → Raw Editor**: paste [`apps/web/railway.env.example`](../apps/web/railway.env.example).
+   It selects the Dockerfile, sets `PORT=8080` and points `API_URL` at `api`.
+3. **Networking**: point the public domain at port `8080`.
+4. Deploy. The log shows `fxlock web: API_URL=https://…` and Caddy's `serving initial configuration`.
+
+`API_URL` is read when the container starts, so changing it needs a **restart**, not a
+rebuild. `CORS_ORIGINS` on `api` follows the web domain: redeploy `api` if that domain changes.
+
+## 4. Check
 
 ```sh
-SERVICE=https://<your-app>.up.railway.app
-curl $SERVICE/health          # {"status":"ok","tickSeconds":300}
-curl $SERVICE/positions       # indexer rebuilt the table from INDEXER_START_LEDGER
-curl $SERVICE/vault           # live vault state from the contract
+API=https://<api-domain>
+curl $API/health                  # {"status":"ok","tickSeconds":300}
+curl $API/positions | head -c 300 # the indexer rebuilt the table from INDEXER_START_LEDGER
+curl $API/vault | head -c 300     # live vault state from the contract
 ```
 
-In the deploy logs the keeper prints one line per minute, e.g.
-`[Keeper] round: 1 open, 0 due, on hold: #0`.
+- `https://<web-domain>/#activity` lists the positions (#0 shows "open · hold").
+- Connect Freighter on **Testnet**: fund XLM → add the USDC trustline → get test USDC →
+  deposit or lock a rate. Every transaction links to Stellar Expert.
+- Run the terminal demo against the hosted API: `SERVICE_URL=$API ./scripts/demo.sh`.
 
-Run the demo against the hosted service (the local script still signs with the
-local LP / hedger keys):
+## Troubleshooting
 
-```sh
-SERVICE_URL=$SERVICE ./scripts/demo.sh
-```
+- **Build log shows `Cannot find module '@fxlock/sdk'` or paths outside `/app`.** Railway
+  ignored the Dockerfile and used its default builder. Set `RAILWAY_DOCKERFILE_PATH` from the
+  variable file and clear any **Custom Build Command** and **Root Directory**. (The service
+  build also compiles the SDK first, so a plain `pnpm --filter @fxlock/service build` works.)
+- **Web log shows `$ vite` and the domain says "Application failed to respond".** Same cause:
+  the Vite dev server is running, bound to localhost. Services auto-created from the monorepo
+  (named like `@fxlock/web`) come with a Root Directory and custom commands. Clear them, set
+  the start command from step 3, redeploy, and point the domain at port `8080`.
+- **`The executable pnpm could not be found` at container start.** The Dockerfile was used but
+  the start command is still a `pnpm` command. Set the **Custom Start Command** from step 2 / 3.
+- **Web shows data errors / "Failed to fetch".** Usually a CORS mismatch or a wrong `API_URL`:
+  check `CORS_ORIGINS` on `api` and the `fxlock web: API_URL=` line in the web log.
+- **`database not reachable yet (attempt n/30)`** in the `api` log: Postgres is still starting.
+  The service retries for about a minute before failing the deploy.
 
 ## Notes
 
-- **`HOLD_POSITION_IDS=0` must be set before the first start.** Position #0 is the
-  evidence position for `InsufficientTicks` + refund; while its maturity ticks are
-  still in the oracle history a keeper without this variable would settle it.
-- Keep `numReplicas = 1`: the keeper is a cron inside the process. A second keeper
-  (for example a local `demo.sh` service) is harmless — the loser gets
-  `InvalidStatus` and logs "already closed" — but it doubles fees.
-- The keeper account pays transaction fees in XLM; top it up with friendbot if needed.
-- If the RPC no longer retains `INDEXER_START_LEDGER`, the indexer starts from the
-  oldest retained ledger instead.
+- **One `api` replica.** A second keeper (for example a local `scripts/demo.sh` service) is
+  harmless — the loser gets `InvalidStatus` and logs "already closed" — but doubles fees.
+- **Fees.** The keeper and the issuer pay Testnet XLM fees; top them up with friendbot if needed.
+- **Faucet.** 10,000 USDC per request, at most 50,000 per address per 24 h (`faucet_grants` table).
+- **Local runs** use `apps/service/.env.example`, or `./scripts/demo.sh`, which starts the
+  same service (`node dist/main.js`) on port 3917 with keys from the Stellar CLI.

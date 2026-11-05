@@ -13,3 +13,8 @@ test_snapshots
 **/.env.*
 !**/.env.example
 CLAUDE.md
+.stellar
+keys
+docs/vi
+*.vi.md
+apps/web/e2e

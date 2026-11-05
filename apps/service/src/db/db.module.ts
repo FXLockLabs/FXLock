@@ -12,6 +12,7 @@ class DbLifecycle implements OnModuleInit, OnModuleDestroy {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
   async onModuleInit() {
+    await waitForDatabase(this.pool, this.log);
     for (const sql of MIGRATIONS) await this.pool.query(sql);
     this.log.log("schema up to date");
   }
@@ -31,6 +32,20 @@ class DbLifecycle implements OnModuleInit, OnModuleDestroy {
   exports: [PG_POOL, PositionsRepo],
 })
 export class DbModule {}
+
+/** Hosted databases (Railway) may come up after the app: retry for about a minute. */
+export async function waitForDatabase(pool: Pool, log: Logger, attempts = 30, delayMs = 2_000): Promise<void> {
+  for (let i = 1; ; i++) {
+    try {
+      await pool.query("SELECT 1");
+      return;
+    } catch (e) {
+      if (i >= attempts) throw e;
+      log.warn(`database not reachable yet (attempt ${i}/${attempts}): ${(e as Error).message}`);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}
 
 export async function migrate(pool: Pool): Promise<void> {
   for (const sql of MIGRATIONS) await pool.query(sql);
