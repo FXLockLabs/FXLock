@@ -900,6 +900,7 @@ dependencies = [
 name = "fxlock-forward"
 version = "0.1.0"
 dependencies = [
+ "fxlock-mock-oracle",
  "proptest",
  "serde",
  "serde_json",

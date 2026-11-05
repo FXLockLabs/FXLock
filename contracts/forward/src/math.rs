@@ -158,6 +158,99 @@ pub fn mean_price(sum: i128, count: u32) -> Result<i128, MathError> {
     Ok(sum / count as i128)
 }
 
+/// Virtual shares added to the share supply in conversions. Together with the
+/// `+ 1` virtual asset this makes share-inflation (donation) attacks
+/// unprofitable: an attacker would have to donate ~`VIRTUAL_SHARES` times the
+/// victim's deposit to steal a single unit.
+pub const VIRTUAL_SHARES: i128 = 1_000;
+
+/// `floor(a * b / d)` for non-negative `a`, `b` and positive `d`, using a
+/// 256-bit intermediate product so it cannot overflow unless the quotient
+/// itself exceeds `i128::MAX`.
+pub fn mul_div_floor(a: i128, b: i128, d: i128) -> Result<i128, MathError> {
+    if a < 0 || b < 0 || d <= 0 {
+        return Err(MathError::InvalidInput);
+    }
+    let (hi, lo) = mul_wide(a as u128, b as u128);
+    let q = div_wide(hi, lo, d as u128).ok_or(MathError::Overflow)?;
+    i128::try_from(q).map_err(|_| MathError::Overflow)
+}
+
+/// Full 256-bit product of two u128 values as (high, low) halves.
+fn mul_wide(a: u128, b: u128) -> (u128, u128) {
+    const MASK: u128 = u64::MAX as u128;
+    let (a_hi, a_lo) = (a >> 64, a & MASK);
+    let (b_hi, b_lo) = (b >> 64, b & MASK);
+
+    let ll = a_lo * b_lo;
+    let lh = a_lo * b_hi;
+    let hl = a_hi * b_lo;
+    let hh = a_hi * b_hi;
+
+    // Middle column: carries fit easily in u128 (each term < 2^64 * 3).
+    let mid = (ll >> 64) + (lh & MASK) + (hl & MASK);
+    let lo = (ll & MASK) | (mid << 64);
+    let hi = hh + (lh >> 64) + (hl >> 64) + (mid >> 64);
+    (hi, lo)
+}
+
+/// `(hi * 2^128 + lo) / d`, or `None` if the quotient does not fit in u128.
+fn div_wide(hi: u128, lo: u128, d: u128) -> Option<u128> {
+    if hi == 0 {
+        return Some(lo / d);
+    }
+    if hi >= d {
+        return None;
+    }
+    // Restoring long division over the 128 low bits; remainder starts at `hi`.
+    let mut rem = hi;
+    let mut q: u128 = 0;
+    for i in (0..128).rev() {
+        let carry = rem >> 127;
+        rem = (rem << 1) | ((lo >> i) & 1);
+        if carry == 1 || rem >= d {
+            rem = rem.wrapping_sub(d);
+            q |= 1 << i;
+        }
+    }
+    Some(q)
+}
+
+/// Shares minted for depositing `assets`, rounded down (favors the vault):
+/// `assets * (total_shares + VIRTUAL_SHARES) / (total_assets + 1)`.
+/// Can return `Overflow` only if the vault has been wiped out so badly that
+/// the share count would exceed `i128::MAX`; deposits are then rejected.
+pub fn shares_for_assets(
+    assets: i128,
+    total_shares: i128,
+    total_assets: i128,
+) -> Result<i128, MathError> {
+    if assets < 0 || total_shares < 0 || total_assets < 0 {
+        return Err(MathError::InvalidInput);
+    }
+    let virtual_supply = total_shares
+        .checked_add(VIRTUAL_SHARES)
+        .ok_or(MathError::Overflow)?;
+    mul_div_floor(assets, virtual_supply, total_assets + 1)
+}
+
+/// Assets redeemed for burning `shares`, rounded down (favors the vault):
+/// `shares * (total_assets + 1) / (total_shares + VIRTUAL_SHARES)`.
+/// Never overflows: the result is at most `total_assets`.
+pub fn assets_for_shares(
+    shares: i128,
+    total_shares: i128,
+    total_assets: i128,
+) -> Result<i128, MathError> {
+    if shares < 0 || shares > total_shares || total_assets < 0 || total_assets == i128::MAX {
+        return Err(MathError::InvalidInput);
+    }
+    let virtual_supply = total_shares
+        .checked_add(VIRTUAL_SHARES)
+        .ok_or(MathError::Overflow)?;
+    mul_div_floor(shares, total_assets + 1, virtual_supply)
+}
+
 #[cfg(test)]
 mod test {
     extern crate std;
@@ -325,6 +418,74 @@ mod test {
         }
     }
 
+    // ---- vault shares
+
+    #[test]
+    fn first_deposit_mints_virtual_ratio() {
+        assert_eq!(
+            shares_for_assets(100 * UNIT, 0, 0),
+            Ok(100 * UNIT * VIRTUAL_SHARES)
+        );
+        assert_eq!(
+            assets_for_shares(
+                100 * UNIT * VIRTUAL_SHARES,
+                100 * UNIT * VIRTUAL_SHARES,
+                100 * UNIT
+            ),
+            Ok(100 * UNIT)
+        );
+    }
+
+    #[test]
+    fn donation_attack_is_unprofitable() {
+        // Attacker deposits 1 unit, then donates 1,000 USDC directly to the vault.
+        let a_shares = shares_for_assets(1, 0, 0).unwrap();
+        let total_assets = 1 + 1_000 * UNIT;
+        // Victim deposits 1,000 USDC and still gets a non-zero, fair share count.
+        let v_shares = shares_for_assets(1_000 * UNIT, a_shares, total_assets).unwrap();
+        assert!(v_shares > 0);
+        let total_shares = a_shares + v_shares;
+        let total_assets = total_assets + 1_000 * UNIT;
+        let attacker_out = assets_for_shares(a_shares, total_shares, total_assets).unwrap();
+        let victim_out = assets_for_shares(v_shares, total_shares, total_assets).unwrap();
+        // Attacker loses roughly half of its donation...
+        assert!(attacker_out < 1_000 * UNIT * 6 / 10);
+        // ...while the victim keeps more than 99.5% of its deposit.
+        assert!(victim_out > 1_000 * UNIT * 995 / 1000);
+    }
+
+    #[test]
+    fn mul_div_wide_cases() {
+        // (2^100 * 2^100) / 2^90 = 2^110: product needs 200 bits.
+        assert_eq!(mul_div_floor(1 << 100, 1 << 100, 1 << 90), Ok(1 << 110));
+        assert_eq!(
+            mul_div_floor(i128::MAX, i128::MAX, i128::MAX),
+            Ok(i128::MAX)
+        );
+        assert_eq!(mul_div_floor(i128::MAX, 2, 1), Err(MathError::Overflow));
+        assert_eq!(mul_div_floor(7, 3, 2), Ok(10));
+        assert_eq!(mul_div_floor(0, i128::MAX, 1), Ok(0));
+        assert_eq!(mul_div_floor(1, 1, 0), Err(MathError::InvalidInput));
+    }
+
+    #[test]
+    fn wiped_out_vault_still_withdrawable() {
+        // 1e17 units deposited, then the vault lost everything but 1 unit.
+        let total_shares = MAX_NOTIONAL * VIRTUAL_SHARES;
+        let out = assets_for_shares(total_shares, total_shares, 1).unwrap();
+        assert!(out <= 1);
+        // A new deposit into the wiped-out vault mints a huge but valid share count.
+        let minted = shares_for_assets(MAX_NOTIONAL, total_shares, 1).unwrap();
+        let back = assets_for_shares(minted, total_shares + minted, 1 + MAX_NOTIONAL).unwrap();
+        assert!(back <= MAX_NOTIONAL && back > MAX_NOTIONAL - 2);
+    }
+
+    #[test]
+    fn share_inputs_validated() {
+        assert_eq!(shares_for_assets(-1, 0, 0), Err(MathError::InvalidInput));
+        assert_eq!(assets_for_shares(2, 1, 10), Err(MathError::InvalidInput));
+    }
+
     // ---- property tests
 
     proptest! {
@@ -347,6 +508,65 @@ mod test {
             prop_assert!(p.pnl.abs() <= p.raw_pnl.abs());
             if p.raw_pnl.abs() <= p.collateral {
                 prop_assert_eq!(p.pnl, p.raw_pnl);
+            }
+        }
+
+        #[test]
+        fn prop_round_trip_never_creates_assets(
+            total_assets in 0..=MAX_NOTIONAL,
+            total_shares in 0..=i128::MAX / 4,
+            deposit in 1..=MAX_NOTIONAL,
+        ) {
+            // A wiped-out vault may refuse deposits (Overflow), but must never
+            // let a deposit/withdraw round trip extract value.
+            if let Ok(minted) = shares_for_assets(deposit, total_shares, total_assets) {
+                if let Some(supply) = total_shares.checked_add(minted) {
+                    let back = assets_for_shares(minted, supply, total_assets + deposit).unwrap();
+                    prop_assert!(back <= deposit);
+                }
+            }
+        }
+
+        #[test]
+        fn prop_withdraw_never_overflows(
+            total_assets in 0..=i128::MAX / 2,
+            total_shares in 0..=i128::MAX / 2,
+            frac in 0u32..=1_000,
+        ) {
+            let shares = total_shares / 1_000 * frac as i128;
+            let out = assets_for_shares(shares, total_shares, total_assets).unwrap();
+            prop_assert!(out <= total_assets);
+        }
+
+        #[test]
+        fn prop_mul_div_wide_identities(
+            a in 0..=i128::MAX,
+            b in 1..=i128::MAX,
+        ) {
+            // Exercises the 256-bit path: a * b routinely exceeds 2^128.
+            prop_assert_eq!(mul_div_floor(a, b, b), Ok(a));
+            if a > 0 {
+                prop_assert_eq!(mul_div_floor(a, b, a), Ok(b));
+            }
+            // floor(a * b / (b + 1)) < a <= a, and >= a - 1 - a / (b + 1).
+            if b < i128::MAX {
+                let q = mul_div_floor(a, b, b + 1).unwrap();
+                prop_assert!(q <= a);
+                prop_assert!(q >= a - 1 - a / (b + 1));
+            }
+        }
+
+        #[test]
+        fn prop_mul_div_matches_exact(
+            a in 0..=u64::MAX as i128,
+            b in 0..=u64::MAX as i128,
+            d in 1..=u64::MAX as i128,
+        ) {
+            // a * b < 2^128 here, so u128 arithmetic is an exact reference.
+            let exact = (a as u128 * b as u128) / d as u128;
+            match mul_div_floor(a, b, d) {
+                Ok(q) => prop_assert_eq!(q as u128, exact),
+                Err(_) => prop_assert!(exact > i128::MAX as u128),
             }
         }
 
