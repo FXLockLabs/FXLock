@@ -34,7 +34,7 @@ export class PositionsController {
       this.stellar.view(this.stellar.forwardCall("get_exposure", [])),
     ]);
     const config = await this.stellar.view(this.stellar.forwardCall("get_config", []));
-    return toJson({ vault, exposure, config });
+    return toJson({ contract: this.stellar.config.forwardContractId, vault, exposure, config });
   }
 }
 

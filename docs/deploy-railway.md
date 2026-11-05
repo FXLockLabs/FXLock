@@ -1,8 +1,13 @@
 # Deploying the service to Railway
 
-The service (quote signer, indexer, keeper) ships as a Docker image built from
-[`apps/service/Dockerfile`](../apps/service/Dockerfile). [`railway.json`](../railway.json)
-at the repo root tells Railway to use it, health-check `/health` and run **one replica**.
+Two Railway services are built from this repo (both with the **repo root** as build context):
+
+| Service | Config file (Settings → Config-as-code) | Image |
+| --- | --- | --- |
+| `fxlock-service` (quote, indexer, keeper, wallet API, faucet) | `apps/service/railway.json` | `apps/service/Dockerfile` |
+| `fxlock-web` (hedger / LP web app, Freighter) | `apps/web/railway.json` | `apps/web/Dockerfile` (nginx) |
+
+`fxlock-service` must run **one replica** (the keeper is a cron inside the process).
 
 ## 1. Project
 
@@ -29,6 +34,15 @@ at the repo root tells Railway to use it, health-check `/health` and run **one r
 | `QUOTE_TTL_SEC` / `KEEPER_DELAY_SEC` | `120` / `120` |
 
 `PORT` is injected by Railway. Mark the two secrets as sealed variables.
+
+### Web app variables
+
+| Variable | Value |
+| --- | --- |
+| `API_URL` | public URL of `fxlock-service`, e.g. `https://fxlock-service.up.railway.app` |
+
+`API_URL` is written into `/config.js` when the container starts, so changing it needs a
+restart, not a rebuild. Set the service's `CORS_ORIGINS` to the web app URL.
 
 ## 3. Checks after deploy
 
