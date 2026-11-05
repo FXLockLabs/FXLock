@@ -30,3 +30,6 @@ coverage/
 .idea/
 .vscode/
 *.log
+
+# E2E screenshots
+apps/web/e2e/out/

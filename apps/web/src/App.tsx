@@ -18,13 +18,29 @@ const TABS: Array<{ id: Tab; label: string }> = [
 export function App() {
   const wallet = useWallet();
   const now = useNow();
-  const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) as Tab) || "hedge");
+  const [tab, setTab] = useState<Tab>(() => {
+    const h = location.hash.slice(1) as Tab;
+    return TABS.some((x) => x.id === h) ? h : "hedge";
+  });
   const [toast, setToast] = useState<Toast | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
 
   useEffect(() => {
-    history.replaceState(null, "", `#${tab}`);
+    if (location.hash !== `#${tab}`) history.pushState(null, "", `#${tab}`);
   }, [tab]);
+  // Follow manual hash edits and browser back / forward.
+  useEffect(() => {
+    const onHash = () => {
+      const t = location.hash.slice(1) as Tab;
+      if (TABS.some((x) => x.id === t)) setTab(t);
+    };
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("popstate", onHash);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("popstate", onHash);
+    };
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), toast.kind === "ok" ? 8_000 : 15_000);
