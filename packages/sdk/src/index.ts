@@ -13,3 +13,7 @@ export * from "./math.js";
 export * from "./quote.js";
 export * from "./errors.js";
 export * from "./tx.js";
+
+// Re-export the exact stellar-sdk instance used by this package, so ESM
+// consumers (scripts) do not mix XDR classes from a second module copy.
+export { Address, Keypair, StrKey, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";

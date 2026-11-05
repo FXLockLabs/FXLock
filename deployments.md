@@ -25,15 +25,34 @@ Config: `max_cap_bps = 2000`, `max_notional = 1,000,000 EUR`, `max_net_exposure 
 | D2 | Hold position #0 opened (used for the missing-tick and refund evidence) | [`4af2d60c…`](https://stellar.expert/explorer/testnet/tx/4af2d60c7893e90222e8046fff60be03afba2fbd8848c5db582d2d53a727ffb3) |
 | D1 | Open position #1 (100,000 EUR BuyEUR, quote signed by `GET /quote`) | [`92194d62…`](https://stellar.expert/explorer/testnet/tx/92194d624593e2ffbf01dc0a4f7bbb3b38f6356d051d4c2fbf2b6191a12c4370) |
 | D1 | Settle position #1 by the keeper: payoff transfer + `settled` event (price 1.12365147511532, pnl −231.25 USDC) | [`c183f3a8…`](https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc) |
-| D1 | Rejected: LP withdraws locked collateral (`InsufficientFreeLiquidity`) | _pending (demo)_ |
-| D1 | Rejected: open above exposure limit (`ExposureLimit`) | _pending (demo)_ |
+| D1 | Rejected: LP withdraws all shares while collateral is locked (`InsufficientFreeLiquidity`) | [`140660e3…`](https://stellar.expert/explorer/testnet/tx/140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382) |
+| D1 | Rejected: open 600,000 EUR above the 500,000 EUR net exposure limit (`ExposureLimit`) | [`46241104…`](https://stellar.expert/explorer/testnet/tx/4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d) |
 | D2 | Settle at the 6-tick average (`ticks = 6` in the `settled` event) | [`c183f3a8…`](https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc) |
-| D2 | Rejected: early settle (`TooEarly`) | _pending (demo)_ |
-| D2 | Rejected: maturity beyond the oracle feed expiry (`FeedExpiresBeforeMaturity`) | _pending (demo)_ |
+| D2 | Rejected: settle #3 before maturity (`TooEarly`) | [`12f4a7b9…`](https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f) |
+| D2 | Rejected: open with maturity 2026-11-09 17:30 UTC, after the EUR feed expiry minus grace (`FeedExpiresBeforeMaturity`) | [`c30afed6…`](https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c) |
 | D2 | Rejected: settle hold position #0 with missing ticks (`InsufficientTicks`) | _pending, after 2026-11-06 11:15 UTC_ |
 | D2 | Refund hold position #0 after grace | _pending, after 2026-11-06 11:15 UTC_ |
 
 Cap hits and naturally missing ticks cannot be produced on Testnet on demand; they are
 covered by `cargo test` against the mock oracle (see CI).
+
+## Full demo run (2026-11-05, `scripts/demo.sh`)
+
+| Step | Transaction |
+| --- | --- |
+| 1. LP deposit 10,000 USDC | [`75099d44…`](https://stellar.expert/explorer/testnet/tx/75099d44c692601fd5efe7340ca1f39ebe99d96bd8d8861ecedcf5dd57b00486) |
+| 2. Open #3: BuyEUR 100,000 EUR, strike 1.125638, cap 10% (quote from `GET /quote`) | [`d6cc807e…`](https://stellar.expert/explorer/testnet/tx/d6cc807e562fbcbf2a40a6578fa2bea8968af0fa82e2d38f4bc692ddf67e4536) |
+| 3a. Rejected `TooEarly` | [`12f4a7b9…`](https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f) |
+| 3b. Rejected `InsufficientFreeLiquidity` | [`140660e3…`](https://stellar.expert/explorer/testnet/tx/140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382) |
+| 3c. Rejected `ExposureLimit` | [`46241104…`](https://stellar.expert/explorer/testnet/tx/4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d) |
+| 3d. Rejected `FeedExpiresBeforeMaturity` | [`c30afed6…`](https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c) |
+| 4. Keeper settles #3 at maturity + 120 s: 6 ticks, price 1.123322, pnl −231.55 USDC, hedger receives 11,024.82 USDC, vault keeps 11,487.92 USDC | [`d738358d…`](https://stellar.expert/explorer/testnet/tx/d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc) |
+
+Terminal output: [`docs/evidence/demo-run-2026-11-05.txt`](docs/evidence/demo-run-2026-11-05.txt).
+Machine-readable: [`deployments/demo-2026-11-05T11-49-20-286Z.json`](deployments/demo-2026-11-05T11-49-20-286Z.json).
+
+Rejected transactions are submitted on purpose: simulation of a failing call returns no
+footprint, so `invokeExpectingFailure()` borrows it from a succeeding sibling call and the
+network records the failure with the contract error in the diagnostic events.
 
 Keeper log of the first automatic settlement: [`docs/evidence/keeper-log-2026-11-05.txt`](docs/evidence/keeper-log-2026-11-05.txt).

@@ -1,0 +1,53 @@
+Building SDK and service
+Starting service on :3917 (log: /private/tmp/claude-501/-Users-vandt-work-space-project-stellar-fxlock/6f142b05-bd03-4559-8ba1-3ee698d72693/scratchpad/demo-service.log)
+FXLock demo — forward CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS
+service http://localhost:3917   explorer https://stellar.expert/explorer/testnet/contract/CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS
+
+[1] LP deposits 10,000.00 USDC
+    minted 99774416583302 shares
+    https://stellar.expert/explorer/testnet/tx/75099d44c692601fd5efe7340ca1f39ebe99d96bd8d8861ecedcf5dd57b00486
+
+[2] GET /quote (BuyEUR 100000 EUR, cap 10%, tenor 600s) and open
+    spot 1.123391  strike 1.125638  maturity 2026-11-05T12:00:00.000Z
+    collateral 11,256.37 USDC per side, fee 112.56 USDC, quote hash 85bf789c7a545d63…
+    position #3 opened  https://stellar.expert/explorer/testnet/tx/d6cc807e562fbcbf2a40a6578fa2bea8968af0fa82e2d38f4bc692ddf67e4536
+
+[3] Transactions rejected on-chain
+    3a. settle(#3) before maturity
+      REJECTED on-chain with TooEarly
+      https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f
+        vault total 220,570.10 USDC, locked 22,625.55 USDC; LP owns 2199602226332791 shares
+    3b. LP withdraws all shares (includes locked collateral)
+      REJECTED on-chain with InsufficientFreeLiquidity
+      https://stellar.expert/explorer/testnet/tx/140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382
+    3c. open 600,000 EUR (max net exposure 500,000 EUR)
+      REJECTED on-chain with ExposureLimit
+      https://stellar.expert/explorer/testnet/tx/4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d
+        oracle EUR feed expires 2026-11-09T17:28:27.000Z
+    3d. open with maturity 2026-11-09T17:30:00.000Z (feed must outlive maturity + 12h)
+      REJECTED on-chain with FeedExpiresBeforeMaturity
+      https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c
+
+    evidence saved to deployments/demo-2026-11-05T11-49-20-286Z.json
+
+[4] Waiting for maturity + keeper delay (position #3)
+    LOG [Keeper] round: 3 open, 2 due, on hold: #0
+    LOG [Keeper] #2 due (maturity 2026-11-05T12:00:00.000Z, +120s): calling settle
+    LOG [Keeper] #2 SETTLED tx=d647fb8b5a39a1f4627c4e839e088efb029b469927dc094e7d917301fd214ed4 https://stellar.expert/explorer/testnet/tx/d647fb8b5a39a1f4627c4e839e088efb029b469927dc094e7d917301fd214ed4
+    LOG [Keeper] #3 due (maturity 2026-11-05T12:00:00.000Z, +120s): calling settle
+    LOG [Indexer] #2 settled price=112332218416144 ticks=6 pnl=-2315485068 tx=d647fb8b5a39a1f4627c4e839e088efb029b469927dc094e7d917301fd214ed4
+    LOG [Indexer] applied 1 event(s)
+    LOG [Keeper] #3 SETTLED tx=d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc https://stellar.expert/explorer/testnet/tx/d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc
+    LOG [Indexer] #3 settled price=112332218416144 ticks=6 pnl=-2315485068 tx=d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc
+    LOG [Indexer] applied 1 event(s)
+    position #3 SETTLED by the keeper
+    settlement price 1.123322 (strike 1.125638)
+    hedger P&L -231.54 USDC → hedger receives 11,024.82 USDC, vault keeps 11,487.92 USDC
+    https://stellar.expert/explorer/testnet/tx/d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc
+
+[5] Vault after settlement
+    total assets 221,033.19 USDC   locked 112.80 USDC   net exposure 1000 EUR
+    LP position: 2199602226332791 shares worth 221,033.19 USDC
+
+    evidence saved to deployments/demo-2026-11-05T11-49-20-286Z.json
+service stopped (log kept at /private/tmp/claude-501/-Users-vandt-work-space-project-stellar-fxlock/6f142b05-bd03-4559-8ba1-3ee698d72693/scratchpad/demo-service.log)

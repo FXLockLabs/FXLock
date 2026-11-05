@@ -54,5 +54,6 @@
     "min_ticks": 4,
     "grace_sec": 43200,
     "tick_sec": 300
-  }
+  },
+  "deploy_ledger": 5570458
 }

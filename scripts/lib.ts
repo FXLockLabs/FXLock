@@ -7,7 +7,12 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const DEPLOYMENTS = join(ROOT, "deployments", "testnet.json");
+const envDeployments = process.env.DEPLOYMENTS;
+export const DEPLOYMENTS = envDeployments
+  ? envDeployments.startsWith("/")
+    ? envDeployments
+    : join(ROOT, envDeployments)
+  : join(ROOT, "deployments", "testnet.json");
 export const NETWORK = "testnet";
 export const EXPLORER = "https://stellar.expert/explorer/testnet";
 

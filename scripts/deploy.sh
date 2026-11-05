@@ -8,12 +8,15 @@
 #
 # Idempotent: steps already done are skipped. Keys come from `stellar keys`
 # (fxlock-admin, fxlock-usdc-issuer, fxlock-quoter, fxlock-keeper, fxlock-lp,
-# fxlock-hedger). Set REDEPLOY=1 to deploy a fresh forward contract.
+# fxlock-hedger) and are generated + funded by friendbot when missing.
+#
+#   DEPLOYMENTS=deployments/mine.json ./scripts/deploy.sh   # separate deployment file
+#   REDEPLOY=1 ./scripts/deploy.sh                          # replace the forward contract
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 NET=testnet
-OUT=deployments/testnet.json
+OUT=${DEPLOYMENTS:-deployments/testnet.json}
 REFLECTOR_FX=CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W
 UNIT=10000000 # 7 decimals
 
@@ -33,6 +36,16 @@ c_step() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 c_ok() { printf '\033[32m    %s\033[0m\n' "$*"; }
 
 addr() { stellar keys address "$1"; }
+
+c_step "0. Keys"
+for k in fxlock-admin fxlock-usdc-issuer fxlock-quoter fxlock-keeper fxlock-lp fxlock-hedger; do
+  if stellar keys address "$k" >/dev/null 2>&1; then
+    c_ok "$k $(addr $k)"
+  else
+    stellar keys generate "$k" --fund --network $NET >/dev/null 2>&1
+    c_ok "$k $(addr $k) (generated + funded)"
+  fi
+done
 ADMIN=$(addr fxlock-admin)
 ISSUER=$(addr fxlock-usdc-issuer)
 QUOTER=$(addr fxlock-quoter)
@@ -43,7 +56,7 @@ ASSET="USDC:$ISSUER"
 
 mkdir -p deployments
 [[ -f $OUT ]] || echo '{}' >"$OUT"
-get() { node -e "const j=require('./$OUT');const v=j[process.argv[1]];process.stdout.write(v==null?'':String(v))" "$1"; }
+get() { node -e "const j=JSON.parse(require('fs').readFileSync('$OUT'));const v=j[process.argv[1]];process.stdout.write(v==null?'':String(v))" "$1"; }
 put() { node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('$OUT'));j[process.argv[1]]=process.argv[2];fs.writeFileSync('$OUT',JSON.stringify(j,null,2)+'\n')" "$1" "$2"; }
 
 # ---------------------------------------------------------------- 1. token
@@ -99,6 +112,9 @@ JSON
   put forward_contract "$FORWARD"
   put forward_wasm_hash "$WASM_HASH"
   put deployed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  DEPLOY_LEDGER=$(curl -s -X POST https://soroban-testnet.stellar.org -H 'content-type: application/json' \
+    -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(String(JSON.parse(s).result.sequence-10)))")
+  put deploy_ledger "$DEPLOY_LEDGER"
   c_ok "deployed: $FORWARD"
 fi
 

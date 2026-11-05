@@ -1,0 +1,41 @@
+{
+  "started_at": "2026-11-05T11:49:20.286Z",
+  "forward_contract": "CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS",
+  "lp_deposit": {
+    "tx": "75099d44c692601fd5efe7340ca1f39ebe99d96bd8d8861ecedcf5dd57b00486",
+    "amount": "100000000000"
+  },
+  "open": {
+    "id": 3,
+    "tx": "d6cc807e562fbcbf2a40a6578fa2bea8968af0fa82e2d38f4bc692ddf67e4536",
+    "maturity": 1793880000,
+    "strike": "112563766922952",
+    "notional": "1000000000000"
+  },
+  "rejected_too_early": {
+    "tx": "12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f",
+    "status": "FAILED",
+    "error": "TooEarly"
+  },
+  "rejected_lp_withdraw_locked": {
+    "tx": "140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382",
+    "status": "FAILED",
+    "error": "InsufficientFreeLiquidity"
+  },
+  "rejected_exposure_limit": {
+    "tx": "4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d",
+    "status": "FAILED",
+    "error": "ExposureLimit"
+  },
+  "rejected_feed_expiry": {
+    "tx": "c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c",
+    "status": "FAILED",
+    "error": "FeedExpiresBeforeMaturity"
+  },
+  "keeper_settle": {
+    "id": 3,
+    "tx": "d738358d9222ea31b53ad0053ab26bd1cb13e0f3ae092006f8c5235615e574fc",
+    "settle_price": "112332218416144",
+    "pnl": "-2315485068"
+  }
+}
