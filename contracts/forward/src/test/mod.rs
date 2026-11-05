@@ -3,6 +3,7 @@
 extern crate std;
 
 mod open;
+mod settle;
 mod vault;
 
 use ed25519_dalek::{Signer, SigningKey};
@@ -150,6 +151,14 @@ impl Setup {
 
     pub fn open(&self, q: &Quote) -> u64 {
         self.contract.open(q, &self.sign(q))
+    }
+
+    /// Publish the same price at the 6 settlement ticks ending at `maturity`.
+    pub fn set_ticks(&self, maturity: u64, price: &str) {
+        for k in 0..6u64 {
+            self.oracle
+                .set_price(&eur(&self.env), &(maturity - k * 300), &px(price));
+        }
     }
 
     pub fn try_open(&self, q: &Quote) -> Result<u64, crate::Error> {

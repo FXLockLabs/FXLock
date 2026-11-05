@@ -17,9 +17,13 @@ use crate::position::Position;
 
 /// ~5s per ledger.
 pub const DAY_IN_LEDGERS: u32 = 17_280;
-const INSTANCE_BUMP: u32 = 30 * DAY_IN_LEDGERS;
-const INSTANCE_THRESHOLD: u32 = INSTANCE_BUMP - DAY_IN_LEDGERS;
-const PERSISTENT_BUMP: u32 = 60 * DAY_IN_LEDGERS;
+/// TTLs stay below the network `max_entry_ttl` (3,110,400 ledgers ~ 180 days on
+/// Testnet, protocol 30). Positions are written with a 120-day TTL, which
+/// outlives `MAX_TENOR_HARD + grace`, so no position can be archived before
+/// it can be settled or refunded.
+const INSTANCE_BUMP: u32 = 120 * DAY_IN_LEDGERS;
+const INSTANCE_THRESHOLD: u32 = INSTANCE_BUMP - 7 * DAY_IN_LEDGERS;
+const PERSISTENT_BUMP: u32 = 120 * DAY_IN_LEDGERS;
 const PERSISTENT_THRESHOLD: u32 = PERSISTENT_BUMP - 7 * DAY_IN_LEDGERS;
 
 #[contracttype]

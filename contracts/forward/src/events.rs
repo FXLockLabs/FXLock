@@ -39,3 +39,35 @@ pub struct Opened {
     pub fee: i128,
     pub quote_hash: BytesN<32>,
 }
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Settled {
+    #[topic]
+    pub id: u64,
+    #[topic]
+    pub hedger: Address,
+    /// Mean of the valid oracle ticks, 14 decimals.
+    pub settlement_price: i128,
+    /// Number of valid ticks used (out of 6).
+    pub ticks: u32,
+    pub pnl: i128,
+    pub hedger_out: i128,
+    pub vault_out: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Refunded {
+    #[topic]
+    pub id: u64,
+    #[topic]
+    pub hedger: Address,
+    pub collateral: i128,
+}
+
+#[contractevent(data_format = "single-value")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Paused {
+    pub paused: bool,
+}

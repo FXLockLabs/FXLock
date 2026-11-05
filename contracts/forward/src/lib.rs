@@ -14,6 +14,7 @@ pub mod math;
 pub mod oracle;
 pub mod position;
 pub mod quote;
+mod settlement;
 pub mod storage;
 mod vault;
 
@@ -27,6 +28,9 @@ pub use storage::{Config, VaultState};
 
 /// Number of oracle ticks averaged for the settlement price.
 pub const SETTLE_TICKS: u32 = 6;
+
+/// Upper bound for `config.max_tenor` (100 days), below the position TTL.
+pub const MAX_TENOR_HARD: u64 = 100 * 86_400;
 
 #[contract]
 pub struct ForwardContract;
@@ -70,6 +74,34 @@ impl ForwardContract {
     pub fn open(env: Env, quote: Quote, sig: BytesN<64>) -> Result<u64, Error> {
         storage::bump_instance(&env);
         position::open(&env, &quote, &sig)
+    }
+
+    /// Settle a matured position at the mean of up to 6 oracle ticks ending at
+    /// maturity. Callable by anyone (the keeper in practice).
+    pub fn settle(env: Env, id: u64) -> Result<(), Error> {
+        storage::bump_instance(&env);
+        settlement::settle(&env, id)
+    }
+
+    /// Return collateral to both sides when no valid price exists for the
+    /// maturity `grace` seconds after it. Callable by anyone.
+    pub fn refund(env: Env, id: u64) -> Result<(), Error> {
+        storage::bump_instance(&env);
+        settlement::refund(&env, id)
+    }
+
+    // ------------------------------------------------------------------ admin
+
+    /// Pause / unpause `open`. Never blocks `settle`, `refund` or LP flows,
+    /// so nobody's funds can get stuck.
+    pub fn pause(env: Env, paused: bool) -> Result<(), Error> {
+        let mut config = storage::get_config(&env)?;
+        config.admin.require_auth();
+        config.paused = paused;
+        storage::set_config(&env, &config);
+        storage::bump_instance(&env);
+        events::Paused { paused }.publish(&env);
+        Ok(())
     }
 
     // ------------------------------------------------------------------ views
@@ -133,6 +165,8 @@ fn validate_config(c: &Config) -> Result<(), Error> {
         && c.max_notional <= math::MAX_NOTIONAL
         && c.max_net_exposure > 0
         && c.max_tenor > 0
+        && c.max_tenor <= MAX_TENOR_HARD
+        && c.grace <= 7 * 86_400
         && c.min_ticks >= 1
         && c.min_ticks <= SETTLE_TICKS
         && c.grace > 0

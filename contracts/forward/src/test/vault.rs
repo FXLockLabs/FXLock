@@ -212,6 +212,12 @@ fn constructor_rejects_invalid_config() {
 }
 
 #[test]
+#[should_panic(expected = "Error(Contract, #21)")]
+fn constructor_rejects_tenor_above_hard_cap() {
+    Setup::with_config(|c| c.max_tenor = crate::MAX_TENOR_HARD + 1);
+}
+
+#[test]
 fn constructor_stores_config() {
     let s = Setup::new();
     let c = s.contract.get_config();
