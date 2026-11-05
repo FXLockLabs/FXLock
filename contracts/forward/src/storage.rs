@@ -13,6 +13,7 @@
 use soroban_sdk::{contracttype, Address, BytesN, Env, Symbol};
 
 use crate::errors::Error;
+use crate::position::Position;
 
 /// ~5s per ledger.
 pub const DAY_IN_LEDGERS: u32 = 17_280;
@@ -150,4 +151,55 @@ pub fn set_shares(env: &Env, lp: &Address, shares: i128) {
             .persistent()
             .extend_ttl(&key, PERSISTENT_THRESHOLD, PERSISTENT_BUMP);
     }
+}
+
+// ---- positions
+
+pub fn next_position_id(env: &Env) -> u64 {
+    let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap_or(0);
+    env.storage().instance().set(&DataKey::NextId, &(id + 1));
+    id
+}
+
+pub fn position_count(env: &Env) -> u64 {
+    env.storage().instance().get(&DataKey::NextId).unwrap_or(0)
+}
+
+pub fn get_position(env: &Env, id: u64) -> Result<Position, Error> {
+    let key = DataKey::Position(id);
+    let p = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(Error::PositionNotFound)?;
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_THRESHOLD, PERSISTENT_BUMP);
+    Ok(p)
+}
+
+pub fn set_position(env: &Env, id: u64, p: &Position) {
+    let key = DataKey::Position(id);
+    env.storage().persistent().set(&key, p);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_THRESHOLD, PERSISTENT_BUMP);
+}
+
+// ---- replay protection
+
+pub fn is_quote_used(env: &Env, hash: &BytesN<32>) -> bool {
+    env.storage()
+        .temporary()
+        .has(&DataKey::UsedQuote(hash.clone()))
+}
+
+/// Marks a quote hash as used for at least `valid_for_secs` more seconds.
+/// The TTL assumes a ledger every second (ledgers really close every ~5s),
+/// so the marker always outlives the quote itself.
+pub fn mark_quote_used(env: &Env, hash: &BytesN<32>, valid_for_secs: u64) {
+    let key = DataKey::UsedQuote(hash.clone());
+    let ttl = valid_for_secs as u32 + 100;
+    env.storage().temporary().set(&key, &());
+    env.storage().temporary().extend_ttl(&key, ttl, ttl);
 }

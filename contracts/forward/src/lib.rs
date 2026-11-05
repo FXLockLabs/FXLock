@@ -11,13 +11,18 @@
 pub mod errors;
 pub mod events;
 pub mod math;
+pub mod oracle;
+pub mod position;
+pub mod quote;
 pub mod storage;
 mod vault;
 
-use soroban_sdk::{contract, contractimpl, Address, Env};
+use soroban_sdk::{contract, contractimpl, Address, BytesN, Env};
 
 pub use errors::Error;
 pub use math::Side;
+pub use position::{Position, Status};
+pub use quote::Quote;
 pub use storage::{Config, VaultState};
 
 /// Number of oracle ticks averaged for the settlement price.
@@ -33,6 +38,7 @@ impl ForwardContract {
     pub fn __constructor(env: Env, config: Config) -> Result<(), Error> {
         config.admin.require_auth();
         validate_config(&config)?;
+        validate_oracle(&env, &config)?;
         storage::set_config(&env, &config);
         storage::set_vault(&env, &VaultState::default());
         storage::set_exposure(&env, 0);
@@ -54,6 +60,16 @@ impl ForwardContract {
     pub fn lp_withdraw(env: Env, lp: Address, shares: i128) -> Result<i128, Error> {
         storage::bump_instance(&env);
         vault::withdraw(&env, &lp, shares)
+    }
+
+    // ------------------------------------------------------------------ positions
+
+    /// Open a position from a quote signed by the quoter. Pulls
+    /// `collateral + fee` from the hedger and locks the same collateral from
+    /// the vault. Returns the position id.
+    pub fn open(env: Env, quote: Quote, sig: BytesN<64>) -> Result<u64, Error> {
+        storage::bump_instance(&env);
+        position::open(&env, &quote, &sig)
     }
 
     // ------------------------------------------------------------------ views
@@ -85,6 +101,25 @@ impl ForwardContract {
         )?)
     }
 
+    pub fn get_position(env: Env, id: u64) -> Result<Position, Error> {
+        storage::get_position(&env, id)
+    }
+
+    /// Number of positions ever opened (ids are `0..count`).
+    pub fn position_count(env: Env) -> u64 {
+        storage::position_count(&env)
+    }
+
+    /// Collateral each side would lock for these terms.
+    pub fn preview_collateral(notional: i128, strike: i128, cap_bps: u32) -> Result<i128, Error> {
+        Ok(math::collateral(notional, strike, cap_bps)?)
+    }
+
+    /// `sha256(XDR(quote))`: the message the quoter signs.
+    pub fn quote_hash(env: Env, quote: Quote) -> BytesN<32> {
+        quote::hash(&env, &quote)
+    }
+
     /// Contract interface version.
     pub fn version(_env: Env) -> u32 {
         1
@@ -107,6 +142,17 @@ fn validate_config(c: &Config) -> Result<(), Error> {
     } else {
         Err(Error::InvalidConfig)
     }
+}
+
+/// Guards against wiring the wrong oracle (e.g. a crypto feed instead of FX).
+fn validate_oracle(env: &Env, c: &Config) -> Result<(), Error> {
+    let o = oracle::client(env, &c.oracle);
+    let usd = oracle::Asset::Other(soroban_sdk::Symbol::new(env, "USD"));
+    if o.decimals() != oracle::ORACLE_DECIMALS || o.resolution() as u64 != c.tick || o.base() != usd
+    {
+        return Err(Error::InvalidConfig);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

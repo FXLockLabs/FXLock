@@ -11,6 +11,8 @@ pub enum Error {
     NotInitialized = 1,
     Paused = 2,
     Unauthorized = 3,
+    /// Reserved. A bad signature traps in the host (`Error(Crypto, InvalidInput)`),
+    /// see `quote::verify`.
     InvalidSignature = 4,
     QuoteExpired = 5,
     QuoteUsed = 6,
@@ -37,6 +39,8 @@ pub enum Error {
     InsufficientShares = 23,
     /// Checked arithmetic overflowed (unreachable within configured limits).
     MathOverflow = 24,
+    /// Quote validity window exceeds `MAX_QUOTE_VALIDITY`, or fee is negative.
+    InvalidQuote = 25,
 }
 
 impl From<MathError> for Error {
