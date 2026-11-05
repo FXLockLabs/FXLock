@@ -1,0 +1,37 @@
+import { Global, Inject, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { Pool } from "pg";
+import { AppConfig } from "../config/app-config";
+import { MIGRATIONS } from "./migrations";
+import { PositionsRepo } from "./positions.repo";
+
+export const PG_POOL = Symbol("PG_POOL");
+
+@Injectable()
+class DbLifecycle implements OnModuleInit, OnModuleDestroy {
+  private readonly log = new Logger("Db");
+  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
+
+  async onModuleInit() {
+    for (const sql of MIGRATIONS) await this.pool.query(sql);
+    this.log.log("schema up to date");
+  }
+
+  async onModuleDestroy() {
+    await this.pool.end();
+  }
+}
+
+@Global()
+@Module({
+  providers: [
+    { provide: PG_POOL, inject: [AppConfig], useFactory: (c: AppConfig) => new Pool({ connectionString: c.databaseUrl }) },
+    { provide: PositionsRepo, inject: [PG_POOL], useFactory: (p: Pool) => new PositionsRepo(p) },
+    DbLifecycle,
+  ],
+  exports: [PG_POOL, PositionsRepo],
+})
+export class DbModule {}
+
+export async function migrate(pool: Pool): Promise<void> {
+  for (const sql of MIGRATIONS) await pool.query(sql);
+}

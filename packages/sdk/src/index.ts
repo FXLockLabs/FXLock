@@ -11,3 +11,5 @@ export const TICK_SECONDS = 300;
 
 export * from "./math.js";
 export * from "./quote.js";
+export * from "./errors.js";
+export * from "./tx.js";
