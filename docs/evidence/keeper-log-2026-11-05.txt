@@ -1,0 +1,30 @@
+[Nest] 69452  - 11/05/2026, 6:15:05 PM     LOG [NestFactory] Starting Nest application...
+[Nest] 69452  - 11/05/2026, 6:15:06 PM     LOG [Db] schema up to date
+[Nest] 69452  - 11/05/2026, 6:15:06 PM     LOG [NestApplication] Nest application successfully started +4ms
+[Nest] 69452  - 11/05/2026, 6:15:06 PM     LOG [Bootstrap] FXLock service listening on :3917
+[Nest] 69452  - 11/05/2026, 6:15:17 PM     LOG [Indexer] #0 opened BuyEUR notional=10000000000 strike=112801565337492 maturity=1793876700 tx=4af2d60c7893e90222e8046fff60be03afba2fbd8848c5db582d2d53a727ffb3
+[Nest] 69452  - 11/05/2026, 6:15:17 PM     LOG [Indexer] applied 1 event(s)
+[Nest] 69452  - 11/05/2026, 6:16:00 PM     LOG [Keeper] round: 1 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:16:16 PM     LOG [Indexer] #1 opened BuyEUR notional=1000000000000 strike=112596397611662 maturity=1793878200 tx=92194d624593e2ffbf01dc0a4f7bbb3b38f6356d051d4c2fbf2b6191a12c4370
+[Nest] 69452  - 11/05/2026, 6:16:16 PM     LOG [Indexer] applied 1 event(s)
+[Nest] 69452  - 11/05/2026, 6:17:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:18:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:19:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:20:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:21:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:22:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:23:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:24:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:25:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:26:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:27:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:28:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:29:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:30:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:31:00 PM     LOG [Keeper] round: 2 open, 0 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:32:00 PM     LOG [Keeper] round: 2 open, 1 due, on hold: #0
+[Nest] 69452  - 11/05/2026, 6:32:00 PM     LOG [Keeper] #1 due (maturity 2026-11-05T11:30:00.000Z, +120s): calling settle
+[Nest] 69452  - 11/05/2026, 6:32:11 PM     LOG [Indexer] #1 settled price=112365147511532 ticks=6 pnl=-2312501001 tx=c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc
+[Nest] 69452  - 11/05/2026, 6:32:11 PM     LOG [Indexer] applied 1 event(s)
+[Nest] 69452  - 11/05/2026, 6:32:13 PM   DEBUG [StellarTx] settle -> SUCCESS c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc
+[Nest] 69452  - 11/05/2026, 6:32:13 PM     LOG [Keeper] #1 SETTLED tx=c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc

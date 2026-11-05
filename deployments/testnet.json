@@ -27,6 +27,23 @@
     "lp_deposit": {
       "tx": "0172312e7a8386f15584495649851dea5129ec43e83351410ba27c6de9c376b1",
       "amount_usdc": 200000
+    },
+    "open_position": {
+      "id": 1,
+      "tx": "92194d624593e2ffbf01dc0a4f7bbb3b38f6356d051d4c2fbf2b6191a12c4370",
+      "notional_eur": 100000,
+      "side": "BuyEUR",
+      "strike": "112596397611662",
+      "cap_bps": 1000,
+      "via": "GET /quote"
+    },
+    "keeper_settle": {
+      "id": 1,
+      "tx": "c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc",
+      "settlement_price": "112365147511532",
+      "ticks": 6,
+      "pnl": "-2312501001",
+      "log": "docs/evidence/keeper-log-2026-11-05.txt"
     }
   },
   "config": {
