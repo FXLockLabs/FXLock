@@ -86,6 +86,11 @@ curl $API/vault | head -c 300     # live vault state from the contract
 
 ## Troubleshooting
 
+- **Build log shows `Railpack …`, `Detected Rust`, `No start command detected`.** Railway used
+  its default builder (Railpack), which sees the root `Cargo.toml`. Set
+  `RAILWAY_DOCKERFILE_PATH` (`apps/service/Dockerfile` for `api`, `apps/web/Dockerfile` for
+  `web`), clear **Root Directory** and **Custom Build Command**, then **Redeploy**: the variable
+  must exist before the build starts.
 - **Build log shows `Cannot find module '@fxlock/sdk'` or paths outside `/app`.** Railway
   ignored the Dockerfile and used its default builder. Set `RAILWAY_DOCKERFILE_PATH` from the
   variable file and clear any **Custom Build Command** and **Root Directory**. (The service
