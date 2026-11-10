@@ -32,6 +32,8 @@ export class MarketService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger("Market");
   private cache?: Market;
   private loading?: Promise<Market>;
+  /** Past ticks never change: hourly samples are fetched once and kept. */
+  private readonly hourly = new Map<number, string>();
   private timer?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -76,22 +78,34 @@ export class MarketService implements OnModuleInit, OnModuleDestroy {
     if (!recent?.length) throw new Error("oracle returned no EUR prices");
 
     const latest = Number(recent[0].timestamp);
-    const hourly = await Promise.all(
-      Array.from({ length: HOURLY_SAMPLES }, (_, i) => {
-        const ts = latest - (i + 2) * 3_600;
-        const aligned = ts - (ts % TICK);
-        return (this.oracle("price", [this.asset(), nativeToScVal(BigInt(aligned), { type: "u64" })]) as Promise<
+    const wanted = Array.from({ length: HOURLY_SAMPLES }, (_, i) => {
+      const ts = latest - (i + 2) * 3_600;
+      return ts - (ts % 3_600); // on the hour, so samples stay stable across refreshes
+    });
+    const missing = wanted.filter((ts) => !this.hourly.has(ts));
+    const fetched = await Promise.all(
+      missing.map((ts) =>
+        (this.oracle("price", [this.asset(), nativeToScVal(BigInt(ts), { type: "u64" })]) as Promise<
           PriceData | undefined
-        >).catch(() => undefined);
-      }),
+        >).catch(() => undefined),
+      ),
     );
+    missing.forEach((ts, i) => {
+      const p = fetched[i];
+      // Remember gaps too (empty string) so a missing tick is not re-queried every minute.
+      this.hourly.set(ts, p && Number(p.timestamp) === ts ? BigInt(p.price).toString() : "");
+    });
+    const oldest = wanted[wanted.length - 1];
+    for (const ts of this.hourly.keys()) if (ts < oldest) this.hourly.delete(ts);
 
     const points = new Map<number, string>();
-    for (const p of [...recent, ...hourly]) {
-      if (p) points.set(Number(p.timestamp), BigInt(p.price).toString());
+    for (const ts of wanted) {
+      const price = this.hourly.get(ts);
+      if (price) points.set(ts, price);
     }
+    for (const p of recent) points.set(Number(p.timestamp), BigInt(p.price).toString());
     const history = [...points.entries()].sort((a, b) => a[0] - b[0]).map(([t, price]) => ({ t, price }));
-    this.log.debug(`market: ${history.length} points`);
+    this.log.debug(`market: ${history.length} points (${missing.length} new hourly samples)`);
     return {
       pair: "EUR/USD",
       spot: { t: latest, price: BigInt(recent[0].price).toString() },

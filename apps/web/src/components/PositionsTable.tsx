@@ -1,10 +1,29 @@
 import type { Position } from "../api";
 import { amount, countdown, dateTime, price, shortAddr, signed } from "../format";
-import { StatusPill, TxLink } from "./ui";
+import { Sk, StatusPill, TxLink } from "./ui";
 
 export function PositionsTable(props: { rows: Position[] | null; now: number; empty: string; showHedger?: boolean }) {
   const { rows, now, empty, showHedger } = props;
-  if (!rows) return <p className="muted empty">Loading…</p>;
+  if (!rows) {
+    const cols = showHedger ? 10 : 9;
+    return (
+      <div className="table-wrap" aria-busy="true">
+        <table className="positions">
+          <tbody>
+            {[0, 1, 2, 3, 4, 5].map((r) => (
+              <tr key={r}>
+                {Array.from({ length: cols }, (_, c) => (
+                  <td key={c}>
+                    <Sk w={c === 0 ? 16 : c === 5 ? 120 : 64} h={14} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
   if (rows.length === 0) return <p className="muted empty">{empty}</p>;
   return (
     <div className="table-wrap">

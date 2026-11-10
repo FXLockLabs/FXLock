@@ -6,7 +6,7 @@ import { useNow, usePoll } from "../hooks";
 import { signAndSubmit } from "../wallet";
 import { MarketCard } from "./MarketCard";
 import { PositionCards } from "./PositionCards";
-import { Button, Card, Segmented, type Toast } from "./ui";
+import { Button, Card, Segmented, Sk, type Toast } from "./ui";
 
 const TENORS = [
   { value: 900, label: "15m" },
@@ -220,13 +220,17 @@ export function HedgePanel(props: {
         >
           {!quote ? (
             <div className="quote-empty">
+              {spot ? (
               <PayoffChart
-                side={side}
-                notional={validNotional ? BigInt(Math.round(Number(notional) * 1e7)) : 1_000_000_000_000n}
-                strike={spot ?? 110_000_000_000_000n}
-                capBps={cap}
-                spot={spot ?? undefined}
-              />
+                  side={side}
+                  notional={validNotional ? BigInt(Math.round(Number(notional) * 1e7)) : 1_000_000_000_000n}
+                  strike={spot}
+                  capBps={cap}
+                  spot={spot}
+                />
+              ) : (
+                <Sk w="100%" h={230} r={12} />
+              )}
               <p className="muted">
                 Preview at today's rate. Request a quote to get a signed strike that you can lock for 2 minutes.
               </p>

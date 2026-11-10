@@ -1409,3 +1409,50 @@ td .sub {
     transition: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- skeletons */
+
+.sk {
+  display: inline-block;
+  vertical-align: middle;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 45%, var(--surface-2) 90%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+.sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sk-card {
+  pointer-events: none;
+}
+.sk-ring {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 10px solid var(--surface-3);
+  display: grid;
+  place-items: center;
+  animation: shimmer-border 1.3s ease-in-out infinite;
+}
+@keyframes shimmer-border {
+  50% {
+    border-color: var(--surface-2);
+  }
+}
+.loading-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-left: 6px;
+  vertical-align: middle;
+  animation: pulse 1.2s infinite;
+}

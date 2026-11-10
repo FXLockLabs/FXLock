@@ -1,10 +1,41 @@
 import type { Position } from "../api";
 import { amount, countdown, dateTime, price, signed } from "../format";
-import { StatusPill, TxLink } from "./ui";
+import { Sk, StatusPill, TxLink } from "./ui";
 
 /** The connected hedger's positions as cards: countdown while open, outcome once closed. */
 export function PositionCards({ rows, now }: { rows: Position[] | null; now: number }) {
-  if (!rows) return <p className="muted empty">Loading…</p>;
+  if (!rows) {
+    return (
+      <div className="pos-grid" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <article key={i} className="pos-card sk-card">
+            <header>
+              <Sk w={70} h={20} r={999} />
+              <Sk w={24} h={12} />
+              <span style={{ marginLeft: "auto" }}>
+                <Sk w={58} h={20} r={999} />
+              </span>
+            </header>
+            <div className="pos-main">
+              <div className="sk-stack">
+                <Sk w={60} h={9} />
+                <Sk w={96} h={20} />
+              </div>
+              <div className="sk-stack">
+                <Sk w={70} h={9} />
+                <Sk w={80} h={20} />
+              </div>
+            </div>
+            <Sk w="70%" h={12} />
+            <div className="pos-links">
+              <Sk w={48} h={12} />
+              <Sk w={56} h={12} />
+            </div>
+          </article>
+        ))}
+      </div>
+    );
+  }
   if (rows.length === 0)
     return <p className="muted empty">No positions yet. Lock a rate above and it will show up here.</p>;
   return (

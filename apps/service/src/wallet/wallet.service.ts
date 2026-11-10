@@ -73,10 +73,6 @@ export class WalletService {
     return this.stellar.tx;
   }
 
-  private nativeSac(): string {
-    return Asset.native().contractId(this.config.networkPassphrase);
-  }
-
   /** `CODE:ISSUER` of the collateral token, read from the SAC `name()`. */
   async usdc(): Promise<{ code: string; issuer: string; sac: string }> {
     if (!this.usdcAsset) {
@@ -99,33 +95,35 @@ export class WalletService {
     }
   }
 
+  /**
+   * Balances in one parallel round trip: XLM and USDC are read straight from
+   * the account / trustline ledger entries (no simulation), LP shares and the
+   * vault state by simulation; the share value uses the contract's formula.
+   */
   async account(address: string) {
-    const funded = await this.tx.server.getAccount(address).then(
-      () => true,
-      () => false,
-    );
-    if (!funded) {
-      return { address, funded: false, xlm: "0", usdc: "0", trustline: false, shares: "0", share_value: "0" };
-    }
-    const [xlm, usdc, shares] = await Promise.all([
-      this.balanceOf(this.nativeSac(), address),
-      this.balanceOf(this.config.usdcSacId, address),
+    const { code, issuer } = await this.usdc();
+    const server = this.tx.server;
+    const [acc, trust, shares, vault] = await Promise.all([
+      server.getAccountEntry(address).catch(() => null),
+      server.getTrustline(address, new Asset(code, issuer)).catch(() => null),
       this.stellar.view(this.stellar.forwardCall("get_shares", [new Address(address).toScVal()])) as Promise<bigint>,
+      this.stellar.view(this.stellar.forwardCall("get_vault", [])) as Promise<{
+        total_assets: bigint;
+        total_shares: bigint;
+      }>,
     ]);
+    const s = BigInt(shares ?? 0n);
+    // Same as math::assets_for_shares (VIRTUAL_SHARES = 1000), rounded down.
     const shareValue =
-      BigInt(shares) > 0n
-        ? ((await this.stellar.view(
-            this.stellar.forwardCall("preview_redeem", [nativeToScVal(BigInt(shares), { type: "i128" })]),
-          )) as bigint)
-        : 0n;
+      s > 0n ? (s * (BigInt(vault.total_assets) + 1n)) / (BigInt(vault.total_shares) + 1_000n) : 0n;
     return {
       address,
-      funded: true,
-      xlm: (xlm ?? 0n).toString(),
-      usdc: (usdc ?? 0n).toString(),
-      trustline: usdc !== null,
-      shares: BigInt(shares).toString(),
-      share_value: BigInt(shareValue).toString(),
+      funded: acc !== null,
+      xlm: acc ? BigInt(acc.balance).toString() : "0",
+      usdc: trust ? BigInt(trust.balance).toString() : "0",
+      trustline: trust !== null,
+      shares: s.toString(),
+      share_value: shareValue.toString(),
     };
   }
 

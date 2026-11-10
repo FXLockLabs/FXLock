@@ -1,17 +1,26 @@
 import type { Market } from "../api";
 import { Sparkline } from "../charts/Sparkline";
 import { useNow } from "../hooks";
+import { Sk } from "./ui";
 
 export function MarketCard({ market }: { market: Market | null }) {
   const now = useNow();
   if (!market) {
     return (
-      <section className="card market skeleton">
+      <section className="card market sk-card" aria-busy="true" aria-label="Loading EUR/USD prices">
         <div className="market-head">
-          <span className="eyebrow">EUR / USD · Reflector FX</span>
+          <span className="eyebrow">EUR / USD · Reflector FX oracle</span>
+          <Sk w={80} h={12} />
         </div>
-        <div className="market-price shimmer">1.00000</div>
-        <div className="chart-empty muted">Loading oracle prices… (first load can take a few seconds)</div>
+        <div className="market-row">
+          <Sk w={210} h={44} r={10} />
+          <Sk w={150} h={14} />
+        </div>
+        <Sk w="100%" h={132} r={12} />
+        <div className="market-foot">
+          <Sk w={220} h={11} />
+          <Sk w={120} h={11} />
+        </div>
       </section>
     );
   }

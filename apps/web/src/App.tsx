@@ -146,7 +146,13 @@ export function App() {
         {connectError && <div className="banner banner-warn">{connectError}</div>}
 
         {wallet.address && (
-          <AccountBar address={wallet.address} account={account.data} reload={reload} notify={setToast} />
+          <AccountBar
+            address={wallet.address}
+            account={account.data}
+            reload={reload}
+            patch={(fn) => account.mutate((a) => (a ? fn(a) : a))}
+            notify={setToast}
+          />
         )}
 
         {tab === "hedge" && (

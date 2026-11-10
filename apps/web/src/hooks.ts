@@ -26,7 +26,10 @@ export function usePoll<T>(fn: (() => Promise<T>) | null, intervalMs: number, de
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intervalMs, reload, ...deps]);
 
-  return { data, error, reload };
+  /** Optimistic local update; the next reload replaces it with server data. */
+  const mutate = useCallback((fn: (d: T | null) => T | null) => setData(fn), []);
+
+  return { data, error, reload, mutate };
 }
 
 /** Current unix time in seconds, ticking every second. */

@@ -3,7 +3,7 @@ import { api, type Account } from "../api";
 import { accountUrl } from "../config";
 import { amount } from "../format";
 import { signAndSubmit } from "../wallet";
-import { Button, type Toast } from "./ui";
+import { Button, Sk, type Toast } from "./ui";
 
 type StepId = "xlm" | "trust" | "usdc";
 
@@ -12,9 +12,10 @@ export function AccountBar(props: {
   address: string;
   account: Account | null;
   reload: () => void;
+  patch: (fn: (a: Account) => Account) => void;
   notify: (t: Toast) => void;
 }) {
-  const { address, account, reload, notify } = props;
+  const { address, account, reload, patch, notify } = props;
   const [busy, setBusy] = useState<StepId | null>(null);
 
   async function run(step: StepId, label: string, fn: () => Promise<Toast>) {
@@ -29,7 +30,25 @@ export function AccountBar(props: {
     }
   }
 
-  if (!account) return <div className="accountbar card skeleton">Loading account…</div>;
+  if (!account) {
+    return (
+      <div className="accountbar card sk-card" aria-busy="true" aria-label="Loading account">
+        <div className="balances">
+          <span className="sk-row">
+            <Sk w={18} h={18} r={9} />
+            <Sk w={110} h={16} />
+          </span>
+          {[56, 84, 70].map((w, i) => (
+            <span key={i} className="sk-stack">
+              <Sk w={36} h={9} />
+              <Sk w={w} h={16} />
+            </span>
+          ))}
+        </div>
+        <Sk w={180} h={40} r={12} />
+      </div>
+    );
+  }
 
   const usdc = BigInt(account.usdc);
   const steps: Array<{ id: StepId; title: string; hint: string; done: boolean; action: () => void }> = [
@@ -41,6 +60,7 @@ export function AccountBar(props: {
       action: () =>
         run("xlm", "Funding", async () => {
           await api.faucetXlm(address);
+          patch((a) => ({ ...a, funded: true, xlm: (10_000n * 10_000_000n).toString() }));
           return { kind: "ok", title: "Account funded with 10,000 testnet XLM" };
         }),
     },
@@ -53,6 +73,7 @@ export function AccountBar(props: {
         run("trust", "Trustline", async () => {
           const { xdr } = await api.txTrustline(address);
           const r = await signAndSubmit(xdr, address);
+          patch((a) => ({ ...a, trustline: true }));
           return { kind: "ok", title: "USDC trustline added", hash: r.hash };
         }),
     },
@@ -64,6 +85,7 @@ export function AccountBar(props: {
       action: () =>
         run("usdc", "Faucet", async () => {
           const r = await api.faucetUsdc(address);
+          patch((a) => ({ ...a, trustline: true, usdc: (BigInt(a.usdc) + BigInt(r.amount)).toString() }));
           return { kind: "ok", title: `Received ${amount(r.amount, 0)} test USDC`, hash: r.tx };
         }),
     },

@@ -110,3 +110,8 @@ export function ToastView({ toast, onClose }: { toast: Toast | null; onClose: ()
     </div>
   );
 }
+
+/** Shimmering placeholder block shown while data loads. */
+export function Sk({ w = "100%", h = 14, r = 6, className = "" }: { w?: number | string; h?: number | string; r?: number; className?: string }) {
+  return <span className={`sk ${className}`} style={{ width: w, height: h, borderRadius: r }} aria-hidden />;
+}

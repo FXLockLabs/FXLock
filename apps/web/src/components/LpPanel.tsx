@@ -4,7 +4,7 @@ import { ExposureGauge, Ring } from "../charts/Meters";
 import { contractUrl } from "../config";
 import { amount, explain, parseAmount } from "../format";
 import { signAndSubmit } from "../wallet";
-import { Button, Card, Segmented, Stat, type Toast } from "./ui";
+import { Button, Card, Segmented, Sk, Stat, type Toast } from "./ui";
 
 export function LpPanel(props: {
   address: string | null;
@@ -84,7 +84,7 @@ export function LpPanel(props: {
         </div>
         <div className="tvl card">
           <span className="eyebrow">Total value locked</span>
-          <div className="tvl-value mono">{vault ? amount(total, 0) : "—"}</div>
+          <div className="tvl-value mono">{vault ? amount(total, 0) : <Sk w={190} h={40} r={10} />}</div>
           <span className="muted">USDC owned by LPs</span>
           {vault?.contract && (
             <a href={contractUrl(vault.contract)} target="_blank" rel="noreferrer" className="muted small-link">
@@ -97,7 +97,25 @@ export function LpPanel(props: {
       <div className="grid-2">
         <Card title="Vault health">
           {!vault ? (
-            <p className="muted empty">Loading vault…</p>
+            <div className="health" aria-busy="true">
+              <div className="sk-ring">
+                <Sk w={60} h={18} />
+              </div>
+              <div className="health-stats">
+                {[0, 1].map((i) => (
+                  <div key={i} className="stat sk-stack">
+                    <Sk w={50} h={9} />
+                    <Sk w={90} h={20} />
+                    <Sk w="80%" h={9} />
+                  </div>
+                ))}
+                <div className="stat stat-wide sk-stack">
+                  <Sk w={110} h={9} />
+                  <Sk w={100} h={20} />
+                  <Sk w="100%" h={10} r={999} />
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="health">
               <Ring value={utilization} label="utilized" />
@@ -132,13 +150,13 @@ export function LpPanel(props: {
           <div className="my-lp">
             <div>
               <small>Your position</small>
-              <b className="mono big">{amount(myValue)}</b>
-              <span className="muted">USDC · {myPct.toFixed(2)}% of the vault</span>
+              <b className="mono big">{address && !account ? <Sk w={120} h={26} /> : amount(myValue)}</b>
+              <span className="muted">{address && (!account || !vault) ? <Sk w={130} h={10} /> : `USDC · ${myPct.toFixed(2)}% of the vault`}</span>
             </div>
             <div>
               <small>Withdrawable now</small>
-              <b className="mono">{amount(maxWithdraw)}</b>
-              <span className="muted">{myShares.toString()} shares</span>
+              <b className="mono">{address && (!account || !vault) ? <Sk w={90} h={18} /> : amount(maxWithdraw)}</b>
+              <span className="muted">{address && !account ? <Sk w={90} h={10} /> : `${myShares.toString()} shares`}</span>
             </div>
           </div>
 
