@@ -21,6 +21,13 @@
   --chart-line: #3d6dff;
   --chart-gain: #00879e;
   --chart-loss: #d4572a;
+  /* Text accents (WCAG ≥ 5.3:1 on the light surface). */
+  --t-up: #00717f;
+  --t-down: #b3471d;
+  --t-cyan: #00717f;
+  --t-violet: #6d3fe0;
+  --t-amber: #9a5d00;
+  --t-blue: #2f5be0;
   --warn-bg: #fff4dd;
   --warn-ink: #8a5300;
   --danger: #c2362f;
@@ -56,6 +63,13 @@
     --chart-line: #6d8dff;
     --chart-gain: #1a9fb6;
     --chart-loss: #e5682f;
+    /* Text accents (WCAG ≥ 7.7:1 on the dark surface). */
+    --t-up: #3fc6db;
+    --t-down: #ff8a5b;
+    --t-cyan: #3fc6db;
+    --t-violet: #b49bff;
+    --t-amber: #f3c56b;
+    --t-blue: #8aa6ff;
     --warn-bg: rgba(243, 197, 107, 0.12);
     --warn-ink: #f3c56b;
     --danger: #ff7a70;
@@ -1455,4 +1469,111 @@ td .sub {
   margin-left: 6px;
   vertical-align: middle;
   animation: pulse 1.2s infinite;
+}
+
+/* ---------------------------------------------------------------- text accents
+   Color carries meaning (direction, side, step); body copy stays neutral. */
+
+.eyebrow {
+  color: var(--t-blue);
+}
+.hero-points li:nth-child(1) b {
+  color: var(--t-cyan);
+}
+.hero-points li:nth-child(2) b {
+  color: var(--t-violet);
+}
+.hero-points li:nth-child(3) b {
+  color: var(--t-amber);
+}
+.card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.card h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--grad);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent);
+  flex: none;
+}
+
+/* direction: ▲ / ▼ always accompany these colors */
+.market-change.up,
+.pnl.up,
+td.pos {
+  color: var(--t-up);
+}
+.market-change.down,
+.pnl.down,
+td.neg {
+  color: var(--t-down);
+}
+
+/* side of the hedge */
+.side.buy {
+  color: var(--t-cyan);
+  border-color: color-mix(in srgb, var(--t-cyan) 45%, transparent);
+  background: color-mix(in srgb, var(--t-cyan) 10%, transparent);
+}
+.side.sell {
+  color: var(--t-violet);
+  border-color: color-mix(in srgb, var(--t-violet) 45%, transparent);
+  background: color-mix(in srgb, var(--t-violet) 10%, transparent);
+}
+td.side-buy {
+  color: var(--t-cyan);
+}
+td.side-sell {
+  color: var(--t-violet);
+}
+
+/* key figures */
+.quote-head > div:first-child b,
+.tvl-value,
+.market-price {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rate-chip b,
+.help b,
+.countdown b {
+  color: var(--t-blue);
+}
+.pos-main div:last-child b,
+.positions td.strike {
+  color: var(--t-amber);
+}
+
+/* how it works: one hue per step */
+.how li:nth-child(1) b {
+  color: var(--t-cyan);
+}
+.how li:nth-child(2) b {
+  color: var(--t-violet);
+}
+.how li:nth-child(3) b {
+  color: var(--t-amber);
+}
+.how li:nth-child(1)::before {
+  background: linear-gradient(135deg, #1fb5cc, #3d6dff);
+}
+.how li:nth-child(3)::before {
+  background: linear-gradient(135deg, #f0a43a, #e5682f);
+}
+
+.step.current .step-text b {
+  color: var(--t-blue);
+}
+.bal small {
+  color: var(--t-blue);
+  opacity: 0.85;
+}
+.footer a {
+  color: var(--t-violet);
 }

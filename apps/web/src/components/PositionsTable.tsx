@@ -49,9 +49,9 @@ export function PositionsTable(props: { rows: Position[] | null; now: number; em
               <tr key={p.id}>
                 <td>{p.id}</td>
                 {showHedger && <td className="mono">{shortAddr(p.hedger)}</td>}
-                <td>{p.side === "BuyEUR" ? "Buy EUR" : "Sell EUR"}</td>
+                <td className={p.side === "BuyEUR" ? "side-buy" : "side-sell"}>{p.side === "BuyEUR" ? "Buy EUR" : "Sell EUR"}</td>
                 <td className="num">{amount(p.notional, 0)}</td>
-                <td className="num">{price(p.strike)}</td>
+                <td className="num strike">{price(p.strike)}</td>
                 <td>
                   {dateTime(p.maturity)}
                   {p.status === "OPEN" && (
