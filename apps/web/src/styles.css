@@ -208,6 +208,14 @@ a:hover {
   justify-content: flex-end;
   gap: 10px;
 }
+/* Compact pill button in the top bar, same height as the chips beside it. */
+.top-right .btn {
+  padding: 7px 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
 .rate-chip,
 .wallet-chip {
   display: inline-flex;
