@@ -44,6 +44,15 @@
       "ticks": 6,
       "pnl": "-2312501001",
       "log": "docs/evidence/keeper-log-2026-11-05.txt"
+    },
+    "hold_settle_insufficient_ticks": {
+      "id": 0,
+      "tx": "efe58a30555959fbf853c60b20cf02070757bda741f05dd3a5773d54df03462c",
+      "error": "InsufficientTicks"
+    },
+    "hold_refund": {
+      "id": 0,
+      "tx": "814c4a246a630a038f648ef979af500ba9a25672f839f6a52d3410efb8ec5bfc"
     }
   },
   "config": {

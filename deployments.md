@@ -30,8 +30,8 @@ Config: `max_cap_bps = 2000`, `max_notional = 1,000,000 EUR`, `max_net_exposure 
 | D2 | Settle at the 6-tick average (`ticks = 6` in the `settled` event) | [`c183f3a8…`](https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc) |
 | D2 | Rejected: settle #3 before maturity (`TooEarly`) | [`12f4a7b9…`](https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f) |
 | D2 | Rejected: open with maturity 2026-11-09 17:30 UTC, after the EUR feed expiry minus grace (`FeedExpiresBeforeMaturity`) | [`c30afed6…`](https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c) |
-| D2 | Rejected: settle hold position #0 with missing ticks (`InsufficientTicks`) | _pending, after 2026-11-06 11:15 UTC_ |
-| D2 | Refund hold position #0 after grace | _pending, after 2026-11-06 11:15 UTC_ |
+| D2 | Rejected: settle hold position #0, 113 h after maturity, when the oracle no longer has the maturity ticks (`InsufficientTicks`) | [`efe58a30…`](https://stellar.expert/explorer/testnet/tx/efe58a30555959fbf853c60b20cf02070757bda741f05dd3a5773d54df03462c) |
+| D2 | Refund hold position #0 after the grace period (collateral returned to both sides) | [`814c4a24…`](https://stellar.expert/explorer/testnet/tx/814c4a246a630a038f648ef979af500ba9a25672f839f6a52d3410efb8ec5bfc) |
 
 Cap hits and naturally missing ticks cannot be produced on Testnet on demand; they are
 covered by `cargo test` against the mock oracle (see CI).

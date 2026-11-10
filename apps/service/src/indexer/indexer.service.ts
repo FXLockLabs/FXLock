@@ -5,7 +5,8 @@ import { PositionsRepo } from "../db/positions.repo";
 import { StellarTxService } from "../stellar/stellar-tx.service";
 import { parseEvent, type ParsedEvent, type RawEvent } from "./events";
 
-const CURSOR_KEY = "events_cursor";
+/** One cursor per forward contract, so a database never mixes two deployments' cursors. */
+const cursorKey = (contract: string) => `events_cursor:${contract}`;
 const PAGE = 100;
 
 @Injectable()
@@ -38,14 +39,14 @@ export class IndexerService {
     const filters = [{ type: "contract" as const, contractIds: [this.config.forwardContractId] }];
     let applied = 0;
     for (;;) {
-      const cursor = await this.repo.getState(CURSOR_KEY);
+      const cursor = await this.repo.getState(cursorKey(this.config.forwardContractId));
       const resp = cursor
         ? await server.getEvents({ filters, cursor, limit: PAGE })
         : await server.getEvents({ filters, startLedger: await this.startLedger(), limit: PAGE });
       for (const e of resp.events) {
         if (await this.apply(e as RawEvent)) applied++;
       }
-      await this.repo.setState(CURSOR_KEY, resp.cursor);
+      await this.repo.setState(cursorKey(this.config.forwardContractId), resp.cursor);
       if (resp.events.length < PAGE) break;
     }
     if (applied) this.log.log(`applied ${applied} event(s)`);

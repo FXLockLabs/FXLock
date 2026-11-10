@@ -11,7 +11,7 @@
 //
 // Run through scripts/demo.sh (it starts the service when needed).
 // Env: SERVICE_URL (default http://localhost:3917), SERVICE_LOG (keeper log
-// file to tail), DEPLOYMENTS, LP_DEPOSIT_USDC (10000), NOTIONAL_EUR (100000),
+// file to tail), DEPLOYMENTS, LP_DEPOSIT_USDC (50000, enough for a fresh vault), NOTIONAL_EUR (100000),
 // TENOR_SEC (600), SKIP_WAIT=1 (stop after step 3).
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -35,7 +35,7 @@ import { EXPLORER, ROOT, keySecret, loadDeployments } from "./lib.ts";
 const UNIT = 10_000_000n;
 const SERVICE = process.env.SERVICE_URL ?? "http://localhost:3917";
 const SERVICE_LOG = process.env.SERVICE_LOG;
-const LP_DEPOSIT = BigInt(process.env.LP_DEPOSIT_USDC ?? "10000") * UNIT;
+const LP_DEPOSIT = BigInt(process.env.LP_DEPOSIT_USDC ?? "50000") * UNIT;
 const NOTIONAL = process.env.NOTIONAL_EUR ?? "100000";
 const TENOR = Number(process.env.TENOR_SEC ?? "600");
 
