@@ -6,6 +6,7 @@ import { DbModule } from "./db/db.module";
 import { HealthController } from "./health.controller";
 import { IndexerModule } from "./indexer/indexer.module";
 import { KeeperModule } from "./keeper/keeper.service";
+import { MarketModule } from "./market/market.module";
 import { QuoteModule } from "./quote/quote.module";
 import { StellarModule } from "./stellar/stellar-tx.service";
 import { WalletModule } from "./wallet/wallet.module";
@@ -28,6 +29,7 @@ class AppConfigModule {}
     IndexerModule,
     KeeperModule,
     WalletModule,
+    MarketModule,
   ],
   controllers: [HealthController],
 })

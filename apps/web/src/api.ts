@@ -70,6 +70,19 @@ export interface VaultInfo {
   };
 }
 
+export interface MarketPoint {
+  t: number;
+  price: string;
+}
+
+export interface Market {
+  pair: "EUR/USD";
+  spot: MarketPoint;
+  history: MarketPoint[];
+  feed_expires: number | null;
+  resolution: number;
+}
+
 export interface TxResult {
   hash: string;
   status: "SUCCESS" | "FAILED";
@@ -101,6 +114,7 @@ const post = <T>(path: string, body: unknown) => call<T>(path, { method: "POST",
 export const api = {
   account: (a: string) => call<Account>(`/account/${a}`),
   vault: () => call<VaultInfo>("/vault"),
+  market: () => call<Market>("/market"),
   positions: (hedger?: string) => call<Position[]>(`/positions${hedger ? `?hedger=${hedger}` : ""}`),
   quote: (p: Record<string, string>) => call<QuoteResponse>(`/quote?${new URLSearchParams(p)}`),
   txOpen: (q: QuoteResponse) => post<{ xdr: string }>("/tx/open", { quote: q.quote, sig: q.sig }),

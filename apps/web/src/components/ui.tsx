@@ -26,11 +26,11 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
-export function TxLink({ hash }: { hash: string | null | undefined }) {
+export function TxLink({ hash, label }: { hash: string | null | undefined; label?: string }) {
   if (!hash) return <span className="muted">—</span>;
   return (
-    <a className="mono" href={txUrl(hash)} target="_blank" rel="noreferrer">
-      {shortHash(hash)}
+    <a className="mono" href={txUrl(hash)} target="_blank" rel="noreferrer" title={hash}>
+      {label ? `${label} ↗` : shortHash(hash)}
     </a>
   );
 }

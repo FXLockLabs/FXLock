@@ -1,28 +1,32 @@
-import { useMemo, useState } from "react";
-import { api, ApiError, type Account, type QuoteResponse, type Side } from "../api";
-import { amount, countdown, dateTime, explain, price, signed } from "../format";
+import { useState } from "react";
+import { api, ApiError, type Account, type Market, type QuoteResponse, type Side } from "../api";
+import { PayoffChart } from "../charts/PayoffChart";
+import { amount, countdown, dateTime, explain, price } from "../format";
 import { useNow, usePoll } from "../hooks";
-import { payoff } from "../payoff";
 import { signAndSubmit } from "../wallet";
-import { PositionsTable } from "./PositionsTable";
-import { Button, Card, Segmented, Stat, type Toast } from "./ui";
+import { MarketCard } from "./MarketCard";
+import { PositionCards } from "./PositionCards";
+import { Button, Card, Segmented, type Toast } from "./ui";
 
 const TENORS = [
-  { value: 900, label: "15 min" },
-  { value: 3_600, label: "1 hour" },
-  { value: 86_400, label: "1 day" },
-  { value: 7 * 86_400, label: "7 days" },
-  { value: 30 * 86_400, label: "30 days" },
+  { value: 900, label: "15m" },
+  { value: 3_600, label: "1h" },
+  { value: 86_400, label: "1d" },
+  { value: 7 * 86_400, label: "7d" },
+  { value: 30 * 86_400, label: "30d" },
 ];
 const CAPS = [500, 1_000, 1_500, 2_000];
+const PRESETS = ["10000", "50000", "100000", "250000"];
 
 export function HedgePanel(props: {
   address: string | null;
   account: Account | null;
+  market: Market | null;
   reloadAccount: () => void;
   notify: (t: Toast) => void;
+  connect: () => void;
 }) {
-  const { address, account, reloadAccount, notify } = props;
+  const { address, account, market, reloadAccount, notify, connect } = props;
   const now = useNow();
   const [side, setSide] = useState<Side>("BuyEUR");
   const [notional, setNotional] = useState("100000");
@@ -36,11 +40,18 @@ export function HedgePanel(props: {
 
   const validNotional = /^\d+(\.\d{1,7})?$/.test(notional) && Number(notional) > 0;
   const expiresIn = quote ? quote.quote.quote_expiry - now : 0;
+  const ttl = 120;
   const totalIn = quote ? BigInt(quote.collateral) + BigInt(quote.fee) : 0n;
   const enoughUsdc = account && quote ? BigInt(account.usdc) >= totalIn : false;
+  // Rough collateral preview before quoting, from the live spot.
+  const spot = market ? BigInt(market.spot.price) : null;
+  const previewCollateral =
+    spot && validNotional ? (Number(notional) * (Number(spot) / 1e14) * cap) / 10_000 : null;
+
+  const reset = () => setQuote(null);
 
   async function getQuote() {
-    if (!address) return;
+    if (!address) return connect();
     setBusy("quote");
     setFormError(null);
     try {
@@ -75,161 +86,215 @@ export function HedgePanel(props: {
   }
 
   return (
-    <div className="grid-2">
-      <Card title="Lock a EUR/USD rate">
-        <div className="form">
-          <label>I will…</label>
-          <Segmented
-            value={side}
-            onChange={(v) => {
-              setSide(v);
-              setQuote(null);
-            }}
-            options={[
-              { value: "BuyEUR", label: "Pay EUR later" },
-              { value: "SellEUR", label: "Receive EUR later" },
-            ]}
-          />
-          <p className="help">
-            {side === "BuyEUR"
-              ? "You gain if EUR gets more expensive, offsetting the higher cost of your EUR payment."
-              : "You gain if EUR gets cheaper, offsetting the lower value of the EUR you receive."}
+    <>
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="eyebrow">On-chain FX forwards · Stellar Testnet</span>
+          <h1>
+            Lock tomorrow's <span className="grad">EUR/USD</span> rate today.
+          </h1>
+          <p>
+            Both you and the liquidity vault post collateral in a Soroban contract. At maturity it reads the Reflector
+            oracle and settles the difference in USDC. Your maximum loss is capped and known upfront: no margin calls,
+            no liquidations.
           </p>
-
-          <label htmlFor="notional">Amount (EUR)</label>
-          <input
-            id="notional"
-            inputMode="decimal"
-            value={notional}
-            onChange={(e) => {
-              setNotional(e.target.value.replace(/,/g, ""));
-              setQuote(null);
-            }}
-          />
-
-          <label>Maturity</label>
-          <Segmented
-            value={tenor}
-            onChange={(v) => {
-              setTenor(v);
-              setQuote(null);
-            }}
-            options={TENORS}
-          />
-
-          <label>Protection cap (max gain or loss)</label>
-          <Segmented
-            value={cap}
-            onChange={(v) => {
-              setCap(v);
-              setQuote(null);
-            }}
-            options={CAPS.map((c) => ({ value: c, label: `±${c / 100}%` }))}
-          />
-
-          {formError && <p className="error">{formError}</p>}
-          <Button onClick={getQuote} busy={busy === "quote"} disabled={!address || !validNotional}>
-            {address ? "Get quote" : "Connect Freighter to get a quote"}
-          </Button>
+          <ul className="hero-points">
+            <li>
+              <b>Capped</b> ±5–20%
+            </li>
+            <li>
+              <b>Cash-settled</b> in USDC
+            </li>
+            <li>
+              <b>Permissionless</b> settlement
+            </li>
+          </ul>
         </div>
-      </Card>
+        <MarketCard market={market} />
+      </section>
 
-      <Card
-        title="Quote"
-        aside={
-          quote && (
-            <span className={`pill ${expiresIn > 0 ? "pill-open" : "pill-refunded"}`}>
-              {expiresIn > 0 ? `valid ${countdown(expiresIn)}` : "expired"}
-            </span>
-          )
-        }
-      >
-        {!quote ? (
-          <p className="muted empty">
-            Choose an amount, maturity and cap, then request a signed quote. Both you and the liquidity vault lock
-            collateral; the contract settles the difference in USDC at maturity using the Reflector FX oracle.
-          </p>
-        ) : (
-          <QuoteView quote={quote} side={side} />
-        )}
-        {quote && (
-          <div className="actions">
-            <Button onClick={open} busy={busy === "open"} disabled={expiresIn <= 0 || !enoughUsdc}>
-              Lock rate · {amount(totalIn)} USDC
+      <div className="grid-2">
+        <Card title="Lock a rate">
+          <div className="form">
+            <span className="field-label">I will…</span>
+            <Segmented
+              value={side}
+              onChange={(v) => {
+                setSide(v);
+                reset();
+              }}
+              options={[
+                { value: "BuyEUR", label: "Pay EUR later" },
+                { value: "SellEUR", label: "Receive EUR later" },
+              ]}
+            />
+            <p className="help">
+              {side === "BuyEUR"
+                ? "Protects you if EUR gets more expensive before you pay."
+                : "Protects you if EUR gets cheaper before you receive it."}
+            </p>
+
+            <label htmlFor="notional">Amount</label>
+            <div className="amount-input">
+              <span className="prefix">€</span>
+              <input
+                id="notional"
+                inputMode="decimal"
+                value={notional}
+                onChange={(e) => {
+                  setNotional(e.target.value.replaceAll(",", ""));
+                  reset();
+                }}
+              />
+              <span className="suffix">EUR</span>
+            </div>
+            <div className="chips">
+              {PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={`chip ${p === notional ? "active" : ""}`}
+                  onClick={() => {
+                    setNotional(p);
+                    reset();
+                  }}
+                >
+                  €{Number(p).toLocaleString("en-US")}
+                </button>
+              ))}
+            </div>
+
+            <span className="field-label">Maturity</span>
+            <Segmented
+              value={tenor}
+              onChange={(v) => {
+                setTenor(v);
+                reset();
+              }}
+              options={TENORS}
+            />
+
+            <span className="field-label">Protection cap</span>
+            <Segmented
+              value={cap}
+              onChange={(v) => {
+                setCap(v);
+                reset();
+              }}
+              options={CAPS.map((c) => ({ value: c, label: `±${c / 100}%` }))}
+            />
+            {previewCollateral !== null && (
+              <p className="help">
+                ≈ <b className="mono">{previewCollateral.toLocaleString("en-US", { maximumFractionDigits: 0 })} USDC</b>{" "}
+                margin instead of €{Number(notional).toLocaleString("en-US")}.
+              </p>
+            )}
+
+            {formError && <p className="error">{formError}</p>}
+            <Button onClick={getQuote} busy={busy === "quote"} disabled={!validNotional}>
+              {address ? (quote ? "Refresh quote" : "Get quote") : "Connect Freighter"}
             </Button>
-            {expiresIn <= 0 && (
-              <Button variant="ghost" onClick={getQuote}>
-                Refresh quote
-              </Button>
-            )}
-            {account && !enoughUsdc && expiresIn > 0 && (
-              <span className="error">Not enough USDC (you have {amount(account.usdc)}).</span>
-            )}
           </div>
-        )}
-      </Card>
+        </Card>
 
-      <div className="span-2">
-        <Card title="My positions">
-          {address ? (
-            <PositionsTable rows={mine.data} now={now} empty="No positions yet." />
+        <Card
+          title="Your quote"
+          aside={
+            quote && (
+              <span className={`timer ${expiresIn > 0 ? "" : "expired"}`}>
+                <svg viewBox="0 0 20 20" aria-hidden>
+                  <circle cx="10" cy="10" r="8" className="timer-track" />
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="8"
+                    className="timer-value"
+                    strokeDasharray={`${(Math.max(expiresIn, 0) / ttl) * 50.3} 50.3`}
+                    transform="rotate(-90 10 10)"
+                  />
+                </svg>
+                {expiresIn > 0 ? countdown(expiresIn) : "expired"}
+              </span>
+            )
+          }
+        >
+          {!quote ? (
+            <div className="quote-empty">
+              <PayoffChart
+                side={side}
+                notional={validNotional ? BigInt(Math.round(Number(notional) * 1e7)) : 1_000_000_000_000n}
+                strike={spot ?? 110_000_000_000_000n}
+                capBps={cap}
+                spot={spot ?? undefined}
+              />
+              <p className="muted">
+                Preview at today's rate. Request a quote to get a signed strike that you can lock for 2 minutes.
+              </p>
+              <ol className="how">
+                <li>
+                  <b>Quote</b>
+                  <span>The service signs a strike: oracle spot plus a small spread.</span>
+                </li>
+                <li>
+                  <b>Lock</b>
+                  <span>You and the vault each lock the capped collateral in the contract.</span>
+                </li>
+                <li>
+                  <b>Settle</b>
+                  <span>At maturity a keeper settles from 6 oracle ticks; you receive collateral ± P&amp;L.</span>
+                </li>
+              </ol>
+            </div>
           ) : (
-            <p className="muted empty">Connect Freighter to see your positions.</p>
+            <>
+              <div className="quote-head">
+                <div>
+                  <small>Locked rate</small>
+                  <b className="mono big">{price(quote.quote.strike)}</b>
+                  <span className="muted">spot {price(quote.spot.price)}</span>
+                </div>
+                <div>
+                  <small>Matures</small>
+                  <b>{dateTime(quote.quote.maturity)}</b>
+                </div>
+                <div>
+                  <small>You lock</small>
+                  <b className="mono">{amount(quote.collateral)}</b>
+                  <span className="muted">+ fee {amount(quote.fee)}</span>
+                </div>
+              </div>
+              <PayoffChart
+                side={quote.quote.side}
+                notional={BigInt(quote.quote.notional)}
+                strike={BigInt(quote.quote.strike)}
+                capBps={quote.quote.cap_bps}
+                spot={BigInt(quote.spot.price)}
+              />
+              <div className="actions">
+                <Button onClick={open} busy={busy === "open"} disabled={expiresIn <= 0 || !enoughUsdc}>
+                  Lock rate · {amount(totalIn)} USDC
+                </Button>
+                {expiresIn <= 0 && (
+                  <Button variant="ghost" onClick={getQuote}>
+                    Refresh quote
+                  </Button>
+                )}
+                {account && !enoughUsdc && expiresIn > 0 && (
+                  <span className="error">Not enough USDC (you have {amount(account.usdc)}).</span>
+                )}
+              </div>
+            </>
           )}
         </Card>
       </div>
-    </div>
-  );
-}
 
-function QuoteView({ quote, side }: { quote: QuoteResponse; side: Side }) {
-  const q = quote.quote;
-  const strike = BigInt(q.strike);
-  const notional = BigInt(q.notional);
-  const scenarios = useMemo(() => {
-    const capFrac = q.cap_bps / 10_000;
-    return [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((k) => {
-      const move = k * capFrac;
-      const s = BigInt(Math.round(Number(strike) * (1 + move)));
-      return { move, settle: s, ...payoff(side, notional, strike, q.cap_bps, s) };
-    });
-  }, [q.cap_bps, strike, notional, side]);
-
-  return (
-    <>
-      <div className="stats">
-        <Stat label="Locked rate" value={`${price(q.strike)}`} hint={`spot ${price(quote.spot.price)}`} />
-        <Stat label="Matures" value={dateTime(q.maturity)} />
-        <Stat label="Your collateral" value={`${amount(quote.collateral)}`} hint="USDC, returned ± P&L" />
-        <Stat label="Fee" value={`${amount(quote.fee)}`} hint="USDC, paid to LPs" />
-      </div>
-      <table className="scenarios">
-        <thead>
-          <tr>
-            <th>EUR at maturity</th>
-            <th>Your P&L</th>
-            <th>You receive</th>
-          </tr>
-        </thead>
-        <tbody>
-          {scenarios.map((s) => (
-            <tr key={s.move} className={s.move === 0 ? "strike-row" : ""}>
-              <td>
-                {price(s.settle, 4)} <span className="muted">({s.move >= 0 ? "+" : ""}{(s.move * 100).toFixed(1)}%)</span>
-              </td>
-              <td className={s.pnl > 0n ? "pos" : s.pnl < 0n ? "neg" : ""}>
-                {signed(s.pnl)}
-                {s.capped && <span className="muted"> · capped</span>}
-              </td>
-              <td>{amount(s.hedgerOut)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="help">
-        Cash-settled: you never deposit the {amount(notional, 0)} EUR, only the margin. Settlement price is the
-        mean of up to 6 Reflector ticks ending at maturity.
-      </p>
+      <Card title="My positions" aside={mine.data && mine.data.length > 0 && <span className="muted">{mine.data.length}</span>}>
+        {address ? (
+          <PositionCards rows={mine.data} now={now} />
+        ) : (
+          <p className="muted empty">Connect Freighter to see your positions.</p>
+        )}
+      </Card>
     </>
   );
 }

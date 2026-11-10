@@ -36,10 +36,9 @@ export function PositionsTable(props: { rows: Position[] | null; now: number; em
                 <td>
                   {dateTime(p.maturity)}
                   {p.status === "OPEN" && (
-                    <span className="muted">
-                      {" · "}
+                    <small className="sub muted">
                       {left > 0 ? `in ${countdown(left)}` : p.hold ? "held for evidence" : "awaiting keeper"}
-                    </span>
+                    </small>
                   )}
                 </td>
                 <td>
@@ -47,13 +46,13 @@ export function PositionsTable(props: { rows: Position[] | null; now: number; em
                 </td>
                 <td className="num">{p.settle_price ? price(p.settle_price) : "—"}</td>
                 <td className={`num ${p.pnl && BigInt(p.pnl) > 0n ? "pos" : p.pnl && BigInt(p.pnl) < 0n ? "neg" : ""}`}>
-                  {p.pnl ? signed(p.pnl) : "—"}
+                  {p.pnl ? `${BigInt(p.pnl) > 0n ? "▲" : BigInt(p.pnl) < 0n ? "▼" : "■"} ${signed(p.pnl)}` : "—"}
                 </td>
                 <td>
                   <span className="txs">
-                    <TxLink hash={p.open_tx} />
-                    {p.settle_tx && <TxLink hash={p.settle_tx} />}
-                    {p.refund_tx && <TxLink hash={p.refund_tx} />}
+                    <TxLink hash={p.open_tx} label="open" />
+                    {p.settle_tx && <TxLink hash={p.settle_tx} label="settle" />}
+                    {p.refund_tx && <TxLink hash={p.refund_tx} label="refund" />}
                   </span>
                 </td>
               </tr>

@@ -2,6 +2,7 @@
 // Shared by apps/service (StellarTxService) and the demo scripts.
 
 import {
+  Account,
   Address,
   Asset,
   BASE_FEE,
@@ -76,7 +77,11 @@ export class SorobanTx {
 
   /** Read-only call; returns the native return value or throws SimulationFailed. */
   async simulate(source: string, call: Call): Promise<unknown> {
-    const tx = await this.build(source, this.op(call));
+    // Read-only: simulation ignores the sequence number, so skip getAccount.
+    const tx = new TransactionBuilder(new Account(source, "0"), { fee: BASE_FEE, networkPassphrase: this.networkPassphrase })
+      .addOperation(this.op(call))
+      .setTimeout(60)
+      .build();
     const sim = await this.server.simulateTransaction(tx);
     if (rpc.Api.isSimulationError(sim)) throw new SimulationFailed(decodeErrorText(sim.error), sim.error);
     const ret = (sim as rpc.Api.SimulateTransactionSuccessResponse).result?.retval;

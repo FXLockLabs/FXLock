@@ -83,16 +83,18 @@ async function waitText(text, timeout = 90_000) {
   await page.waitForFunction((t) => document.body.innerText.includes(t), { timeout }, text);
 }
 
-async function click(text, { exact = false } = {}) {
+async function click(text, { exact = false, last = false } = {}) {
   const ok = await page.evaluate(
-    (t, exact) => {
+    (t, exact, last) => {
       const btns = [...document.querySelectorAll("button")].filter((b) => !b.disabled);
-      const b = btns.find((x) => (exact ? x.innerText.trim() === t : x.innerText.trim().includes(t)));
+      const match = (x) => (exact ? x.innerText.trim() === t : x.innerText.trim().includes(t));
+      const b = last ? btns.filter(match).pop() : btns.find(match);
       b?.click();
       return !!b;
     },
     text,
     exact,
+    last,
   );
   if (!ok) throw new Error(`no enabled button "${text}"`);
 }
@@ -155,23 +157,26 @@ async function main() {
   try {
     await page.goto(`${WEB}/#hedge`, { waitUntil: "domcontentloaded" });
 
+    const current = (t) =>
+      page.waitForFunction((x) => document.querySelector(".step.current")?.innerText.includes(x), { timeout: 90_000 }, t);
+
     log("1. connect");
     await click("Connect Freighter", { exact: true });
-    await waitText("Fund with testnet XLM");
+    await current("Fund with testnet XLM");
     await snap("connected-unfunded");
 
     log("2. fund XLM");
-    await click("Fund with testnet XLM");
+    await click("Go", { exact: true });
     await toast("Account funded");
-    await waitText("Add USDC trustline");
+    await current("Add USDC trustline");
 
     log("3. USDC trustline (signed)");
-    await click("Add USDC trustline");
+    await click("Sign", { exact: true });
     await toast("USDC trustline added");
-    await waitText("Get 10,000 test USDC");
+    await current("Get 10,000 test USDC");
 
     log("4. faucet");
-    await click("Get 10,000 test USDC");
+    await click("Go", { exact: true });
     await toast("Received 10,000");
     await waitText("10,000.00");
     await snap("onboarded");
@@ -179,27 +184,33 @@ async function main() {
     log("5. quote");
     await fill("#notional", "20000");
     await click("Get quote", { exact: true });
-    await waitText("Locked rate");
+    await page.waitForSelector(".quote-head", { timeout: 90_000 });
     await snap("quote");
 
     log("6. open (signed)");
     await click("Lock rate");
     await toast("opened");
-    await page.waitForFunction(() => document.querySelectorAll("table.positions tbody tr").length > 0, { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelectorAll(".pos-card").length > 0, { timeout: 60_000 });
     await snap("opened");
 
     log("7. LP deposit (signed)");
     await page.goto(`${WEB}/#lp`, { waitUntil: "domcontentloaded" });
-    await waitText("Total assets");
+    await waitText("USDC owned by LPs");
     await fill("#dep", "2000");
-    await click("Deposit", { exact: true });
+    await click("Deposit", { exact: true, last: true });
     await toast("Deposited 2,000.00 USDC");
-    await page.waitForFunction(() => !document.body.innerText.includes("0.00 USDC\n0 shares"), { timeout: 60_000 });
     await snap("deposited");
 
     log("8. LP withdraw half (signed)");
+    await click("Withdraw", { exact: true }); // segmented toggle
+    await page.waitForSelector("#wd");
     await fill("#wd", "1000");
-    await click("Withdraw", { exact: true });
+    // The account (LP shares) refreshes after the deposit; wait for the submit button.
+    await page.waitForFunction(
+      () => [...document.querySelectorAll(".form button")].some((b) => b.innerText.trim() === "Withdraw" && !b.disabled),
+      { timeout: 60_000 },
+    );
+    await click("Withdraw", { exact: true, last: true });
     await toast("Withdrew");
     await snap("withdrawn");
 
@@ -213,7 +224,7 @@ async function main() {
 
     log("10. activity tab");
     await page.goto(`${WEB}/#activity`, { waitUntil: "domcontentloaded" });
-    await waitText("held for evidence");
+    await page.waitForFunction(() => document.querySelectorAll("table.positions tbody tr").length > 0, { timeout: 60_000 });
     await snap("activity");
 
     if (consoleErrors.length) {
