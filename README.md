@@ -10,6 +10,7 @@ oracle settlement, quote service and keeper. A hedger / LP web app (planned for 
 included early for the demo.
 
 - **Forward contract:** [`CDMBJM7S…U5SS`](https://stellar.expert/explorer/testnet/contract/CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS)
+- **Reviewer guide (what to check, per deliverable):** [`docs/reviewer-guide.md`](docs/reviewer-guide.md)
 - **Evidence (every transaction hash):** [`deployments.md`](deployments.md)
 - **Architecture, formulas, oracle rules:** [`docs/architecture.md`](docs/architecture.md)
 
