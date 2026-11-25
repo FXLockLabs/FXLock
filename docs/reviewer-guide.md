@@ -1,173 +1,193 @@
-# Reviewer guide (SOW 1)
+# Reviewer guide: try FXLock in your browser
 
-This guide maps each SOW 1 deliverable to the evidence for it and says exactly what to look
-for. It has three levels, and each one stands on its own:
+This guide is for reviewers who don't write code. You need only a web browser and the free
+Freighter wallet extension. There is no installing software, no terminal and no real money:
+everything runs on the **Stellar Testnet** with test tokens.
 
-| Level | Time | Needs |
+**Web app:** <WEB_APP_URL>
+
+It takes about **25 minutes**, most of it waiting for your forward contract to mature.
+
+> Technical reviewers who want to run the tests or deploy their own copy: see the
+> [README quickstart](../README.md#quickstart).
+
+---
+
+## What FXLock does, in one minute
+
+A company knows it must **pay €100,000 to a supplier in three months**. If the euro gets more
+expensive in the meantime, the payment costs more dollars. FXLock lets the company **lock
+today's exchange rate**.
+
+- The company (the *hedger*) and a liquidity pool (the *vault*) each put a deposit into a
+  smart contract. The deposit is only a fraction of the amount, for example 10%.
+- On the maturity date, the contract reads the official EUR/USD price from an oracle
+  (Reflector) and pays the difference in USDC:
+  - **The euro went up:** the company receives money from the vault. That covers the more
+    expensive euros.
+  - **The euro went down:** the company pays the vault. It still buys its euros cheaper.
+- Each side's maximum loss is its deposit. Nobody is ever asked for more money, and no one
+  can be liquidated.
+
+---
+
+## Before you start (5 minutes)
+
+1. Install **Freighter** from <https://www.freighter.app/> (Chrome, Brave, Firefox or Edge).
+2. Create a new wallet in Freighter and save the recovery phrase. It is only a test wallet.
+3. In Freighter, open the network menu at the top and choose **Testnet**.
+   If you forget, the web app shows a yellow banner: *"Freighter is not on Testnet"*.
+
+---
+
+## Part 1: Get test funds (3 minutes)
+
+1. Open the web app and click **Connect Freighter** in the top-right corner. Approve in the
+   Freighter pop-up.
+2. A bar with three steps appears under the header. Do them in order:
+
+| Step | Click | What happens |
 | --- | --- | --- |
-| [A. Check the on-chain evidence](#a-check-the-on-chain-evidence-10-min) | ~10 min | A browser |
-| [B. Run the tests](#b-run-the-tests-10-min) | ~10 min | Rust, Node 24, pnpm |
-| [C. Reproduce the full flow on your own deployment](#c-reproduce-the-full-flow-20-min) | ~20 min | B + Stellar CLI, PostgreSQL |
+| 1. Fund with testnet XLM | **Go** | You receive 10,000 test XLM to pay network fees. |
+| 2. Add USDC trustline | **Sign**, then approve in Freighter | Your wallet can now hold test USDC. |
+| 3. Get 10,000 test USDC | **Go** | You receive 10,000 test USDC. |
 
-Background reading, if needed: [`docs/architecture.md`](architecture.md) (formulas, position
-lifecycle, oracle rules). All transaction hashes are listed in [`deployments.md`](../deployments.md).
+While balances load you will see grey placeholder bars. The test network can take 5–10
+seconds, so this is normal.
 
----
-
-## The mechanism in one paragraph
-
-A hedger who must pay €100,000 in three months locks a strike of 1.10 USD/EUR with a 10% cap.
-Each side locks `100,000 × 1.10 × 10% = 11,000 USDC`: the hedger locks its own, and the LP vault
-locks the counterparty's. At maturity the contract reads the Reflector FX oracle, averages six
-5-minute ticks, and pays `pnl = (S − K) × notional` to the hedger, clamped to ±collateral.
-`hedger_out + vault_out = 2 × collateral` always holds. Both sides pre-fund their maximum loss,
-so there are no margin calls and no liquidations.
+✅ **Check:** the bar shows your XLM and USDC balances (USDC = 10,000).
 
 ---
 
-## A. Check the on-chain evidence (10 min)
+## Part 2: Lock an exchange rate (5 minutes)
 
-Open each link from [`deployments.md`](../deployments.md) on Stellar Expert (Testnet).
+Stay on the **Hedge** tab.
 
-**Forward contract:** [`CDMBJM7S…U5SS`](https://stellar.expert/explorer/testnet/contract/CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS)
+1. **Look at the market card.** It shows the live EUR/USD price from the oracle, a 20-hour
+   chart, and how long it was since the last price update.
+2. **Fill in "Lock a rate":**
+   - **I will…:** *Pay EUR later*. This protects you if the euro rises.
+   - **Amount:** type **10000** (€10,000). Your deposit will be around 1,100 USDC, which fits
+     your test balance.
+   - **Maturity:** **15m**. A real company would pick months; 15 minutes lets you see the
+     whole cycle today.
+   - **Protection cap:** **10%**.
+3. **Read the payoff chart.** Move your mouse over it. It shows how much you would gain or lose
+   at each possible price on the maturity date. Both sides flatten at the cap: that is the most
+   either side can win or lose.
+4. Click **Get quote**. You get a signed offer with:
+   - the **locked rate** (today's price plus a small 0.2% spread),
+   - the exact **maturity** time,
+   - your **deposit** and the **fee**,
+   - a **2-minute countdown**. If it runs out, click **Refresh quote**.
+5. Click **Lock rate · … USDC** and approve in Freighter.
 
-### D1: Forward contract
+✅ **Check:**
+- A green message confirms the transaction.
+- A new card appears under **My positions** with the status **Open** and a countdown
+  ("matures in …").
+- Your USDC balance went down by the deposit plus the fee.
 
-| # | Check | Transaction | What to look for |
-| --- | --- | --- | --- |
-| 1 | Deployment | [`4c571d3c…`](https://stellar.expert/explorer/testnet/tx/4c571d3cf17cb7187b6e1ad66682e3312b7c2c22b3013d267af8b7164d7983a7) | The constructor runs in the same transaction as the deploy, so it cannot be front-run. It also calls the oracle to check `decimals = 14`, `resolution = 300` and `base = USD`. |
-| 2 | LP deposit | [`0172312e…`](https://stellar.expert/explorer/testnet/tx/0172312e7a8386f15584495649851dea5129ec43e83351410ba27c6de9c376b1) | A `transfer` of 200,000 USDC from the LP to the contract, and an `lp_deposit` event with the minted shares. |
-| 3 | Open position | [`92194d62…`](https://stellar.expert/explorer/testnet/tx/92194d624593e2ffbf01dc0a4f7bbb3b38f6356d051d4c2fbf2b6191a12c4370) | A `transfer` of `collateral + fee` from the hedger, and an `opened` event (side, notional, strike, cap, maturity). The quote was signed by the service and submitted by the hedger. |
-| 4 | Settle, with the payoff visible | [`c183f3a8…`](https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc) | One `transfer` of `hedger_out` from the contract to the hedger, and a `settled` event with `settlement_price`, `ticks`, `pnl`, `hedger_out` and `vault_out`. Check that `hedger_out + vault_out = 2 × collateral`. |
-| 5 | **Rejected:** LP withdraws locked collateral | [`140660e3…`](https://stellar.expert/explorer/testnet/tx/140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382) | Status **Failed**, contract error `#14 InsufficientFreeLiquidity`. |
-| 6 | **Rejected:** open above the exposure limit | [`46241104…`](https://stellar.expert/explorer/testnet/tx/4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d) | Status **Failed**, contract error `#13 ExposureLimit` (600,000 EUR against a 500,000 EUR net limit). |
+**See it on the blockchain:** on the card, click **open**. The public explorer Stellar Expert
+opens. You can see the transfer of your deposit and fee into the FXLock contract, and an
+`opened` event with the amount, rate and maturity you chose.
 
-About settle (#4): the vault's share (`vault_out`) never leaves the contract. It is credited
-back to the LP books (`total_assets`), so a settlement makes one transfer, not two. If the
-hedger loses up to the cap, `hedger_out = 0` and the transaction makes no transfer at all.
+---
 
-### D2: Oracle settlement
+## Part 3: The liquidity provider's side (5 minutes)
 
-| # | Check | Transaction | What to look for |
-| --- | --- | --- | --- |
-| 7 | Settle at the 6-tick average | [`c183f3a8…`](https://stellar.expert/explorer/testnet/tx/c183f3a89815f0ba267dac1b84ed19ad0a9915bb6d6572f383bd17edeb8cf6dc) | `ticks = 6` in the `settled` event. The six `price(EUR, maturity − k·300)` calls to Reflector are visible in the invocation tree. |
-| 8 | **Rejected:** early settle | [`12f4a7b9…`](https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f) | Contract error `#17 TooEarly`. |
-| 9 | **Rejected:** maturity after the feed expiry | [`c30afed6…`](https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c) | Contract error `#9 FeedExpiresBeforeMaturity`. The contract read `expires(EUR)` from Reflector and required `expiry > maturity + grace`. |
-| 10 | **Rejected:** missing ticks | [`efe58a30…`](https://stellar.expert/explorer/testnet/tx/efe58a30555959fbf853c60b20cf02070757bda741f05dd3a5773d54df03462c) | Contract error `#18 InsufficientTicks`. This is hold position #0, settled 113 h after maturity, when the oracle history (~22 h) no longer had its ticks. |
-| 11 | Refund after the grace period | [`814c4a24…`](https://stellar.expert/explorer/testnet/tx/814c4a246a630a038f648ef979af500ba9a25672f839f6a52d3410efb8ec5bfc) | A `transfer` of the collateral back to the hedger, and a `refunded` event. The vault's collateral is unlocked. The fee stays with the vault. |
+While your position matures, open the **Liquidity** tab. This is the view of the people who
+provide the money on the other side of every contract.
 
-Double settlement: any second `settle` or `refund` on a closed position fails with
-`#16 InvalidStatus`. This is covered by `settle_twice_rejected` and
-`refund_emits_event_and_blocks_settle` (level B).
+1. **Vault health:**
+   - **Utilized** ring: the share of the pool locked as deposits for open contracts. Yours is
+     now part of it.
+   - **Locked / Free:** the money backing open contracts, and the money still available.
+   - **Net EUR exposure:** how much euro risk the pool carries overall. Contracts in opposite
+     directions cancel out, and the pool refuses new contracts past ±€500,000.
+2. **Deposit:** choose *Deposit*, type **1000** and click **Deposit**. Approve in Freighter.
 
-Cap hits and naturally missing ticks cannot be produced on Testnet on demand, so they are
-proven by tests against the mock oracle (level B).
+   ✅ **Check:** "Your position" now shows about 1,000 USDC and the number of shares you own.
+3. **Try to take out more than is free:** choose *Withdraw* and type an amount larger than the
+   **Free** figure.
 
-### D3: Service, keeper, demo
+   ✅ **Check:** the app refuses: *"Only … USDC is free; the rest backs open positions."*
+   The smart contract enforces the same rule on chain (see Part 5).
+4. **Withdraw normally:** click **Max**, then **Withdraw**, and approve in Freighter. Your USDC
+   comes back.
 
-| Check | Where |
+---
+
+## Part 4: Maturity and automatic settlement (wait about 15 minutes)
+
+Go back to the **Hedge** tab. You don't have to do anything: you can leave the page open, or
+close it and come back later.
+
+1. When the countdown reaches zero, the card shows **"keeper settling…"**.
+   About 2 minutes after maturity, an automatic service (the *keeper*) asks the contract to
+   settle. Anyone could do this; the keeper just saves you the trouble.
+2. The card changes to **Settled** and shows:
+   - **settled at:** the final price. It is the average of the 6 oracle prices of the last 30
+     minutes before maturity, so one odd price cannot move the result.
+   - your **gain or loss** in USDC (▲ green = gain, ▼ = loss).
+
+✅ **Check:**
+- Your USDC balance grew by your deposit plus or minus the gain or loss.
+- Click **settle** on the card. On Stellar Expert you see one transfer from the contract to
+  your wallet, and a `settled` event with the price, the number of prices used (`ticks: 6`),
+  the P&L and what each side received.
+
+> **Why is my result almost zero?** The test network's EUR price sometimes stays the same for
+> hours. Then your result is only the small spread you paid. On the main network the price
+> moves normally.
+
+The **Activity** tab lists every contract opened by every user, with its status.
+
+---
+
+## Part 5: Safety checks recorded on the blockchain (5 minutes)
+
+Some protections can't be triggered safely from the web app. We triggered them on purpose and
+the network recorded each refusal. Open each link and check that the status is **Failed** and
+that the error matches.
+
+| What we tried | Expected refusal | Link |
+| --- | --- | --- |
+| Settle a contract before its maturity | `TooEarly` (error #17) | [view](https://stellar.expert/explorer/testnet/tx/12f4a7b91db8d4637a6c1b84059d79f17dc0fe3bf64c0bff6106ff846153785f) |
+| Liquidity provider withdraws money that backs open contracts | `InsufficientFreeLiquidity` (#14) | [view](https://stellar.expert/explorer/testnet/tx/140660e35ba4f6d7522da3bebc9c8a118f423475b41b26e26f357a6f3fa1a382) |
+| Open €600,000, above the pool's €500,000 risk limit | `ExposureLimit` (#13) | [view](https://stellar.expert/explorer/testnet/tx/4624110489ef9d40be3edb8aa5ad104bda9278537eba0d339a17aa03fab85a3d) |
+| Open a contract that matures after the oracle's price feed ends | `FeedExpiresBeforeMaturity` (#9) | [view](https://stellar.expert/explorer/testnet/tx/c30afed67b96a17cc31c8f7f225b7fb1737fa93b27856cb212d8321a76fba71c) |
+| Settle when the oracle has no price for the maturity date | `InsufficientTicks` (#18) | [view](https://stellar.expert/explorer/testnet/tx/efe58a30555959fbf853c60b20cf02070757bda741f05dd3a5773d54df03462c) |
+
+And what happens after that last case: when no price is available, after a 12-hour grace period
+anyone can **refund** the contract, and both sides get their deposits back. Nobody's money stays
+stuck. [View the refund](https://stellar.expert/explorer/testnet/tx/814c4a246a630a038f648ef979af500ba9a25672f839f6a52d3410efb8ec5bfc).
+
+Every other transaction is listed in [`deployments.md`](../deployments.md).
+
+---
+
+## Checklist
+
+- [ ] Received test XLM and USDC
+- [ ] Got a quote and locked a rate, and saw the position on Stellar Expert
+- [ ] Deposited to and withdrew from the liquidity vault; the app refused a withdrawal above the free amount
+- [ ] Saw the position settle automatically after maturity, with the final price and P&L
+- [ ] Opened the 5 refused transactions and the refund on Stellar Expert
+
+---
+
+## If something goes wrong
+
+| What you see | What to do |
 | --- | --- |
-| Keeper log of an automatic settlement | [`docs/evidence/keeper-log-2026-11-05.txt`](evidence/keeper-log-2026-11-05.txt). The keeper waits until `maturity + 120 s`, calls `settle`, and the indexer records `settled price=… ticks=6`. The keeper skips hold position `#0`. |
-| A full scripted demo run | [`docs/evidence/demo-run-2026-11-05.txt`](evidence/demo-run-2026-11-05.txt) and the "Full demo run" table in [`deployments.md`](../deployments.md) |
-| Video walkthrough | Linked in [`deployments.md`](../deployments.md) and the README once published |
+| Yellow banner *"Freighter is not on Testnet"* | Switch the network in Freighter to **Testnet** and reload the page. |
+| *"Freighter is not installed"* | Install it from freighter.app and reload the page. |
+| *"The quote expired"* | Click **Refresh quote**, then **Lock rate** again within 2 minutes. |
+| *"Not enough USDC"* | Use a smaller amount, or click **+ 10,000 test USDC** (up to 50,000 per day). |
+| Grey placeholders for a long time | The test network is slow at times. Wait 10–20 seconds or reload. |
+| *"The FXLock service is not reachable"* | The demo server may be restarting. Try again in a minute. |
+| The card stays on "keeper settling…" for more than 5 minutes | The oracle publishes prices with a short delay. Wait a few more minutes, then reload. |
 
-### How rejected transactions got on chain
-
-A simulation that fails returns no footprint, so normally a failing call is never submitted.
-`invokeExpectingFailure()` in [`packages/sdk/src/tx.ts`](../packages/sdk/src/tx.ts) borrows the
-footprint from a sibling call that succeeds and then submits the call anyway. The network
-records the failure, and the contract error code appears in the diagnostic events.
-
----
-
-## B. Run the tests (10 min)
-
-```sh
-git clone https://github.com/FXLockLabs/FXLock.git && cd FXLock
-pnpm install
-cargo test --workspace        # 93 tests: 87 forward contract + 6 mock oracle
-stellar contract build        # wasm build (soroban-sdk 29 must build through the Stellar CLI)
-pnpm build && pnpm test       # SDK, service, web (service DB tests use TEST_DATABASE_URL if set)
-```
-
-CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the same steps, plus
-`cargo fmt --check`, `clippy -D warnings` and a check that the test vectors are up to date.
-
-### Tests to look at
-
-| Property | Test (in `contracts/forward/src`) |
-| --- | --- |
-| An Phát example: collateral 11,000, payoff inside the cap | `math.rs`: `an_phat_*`; `test/settle.rs`: `settle_inside_cap_pays_an_phat` |
-| Payoff **beyond the cap** is clamped | `test/settle.rs`: `settle_beyond_cap_is_capped`, `settle_exactly_at_cap_and_at_strike` |
-| `hedger_out + vault_out = 2C` for random inputs | `math.rs` property tests (proptest) |
-| No overflow at the hard limits | `math.rs`: `no_overflow_at_hard_caps` |
-| Settlement price = mean of the valid ticks | `settlement_price_is_mean_of_six_ticks`, `missing_ticks_above_min_still_settle` |
-| **Missing ticks** below `min_ticks` (4) are rejected | `too_few_ticks_rejected`, `min_ticks_six_requires_all` |
-| Ticks with a wrong timestamp, or after maturity, are ignored | `ticks_with_mismatched_timestamp_are_ignored`, `ticks_after_maturity_are_ignored` |
-| A late settle gives the same price | `late_settle_gives_same_price` |
-| Refund rules | `refund_before_grace_rejected`, `refund_with_price_available_rejected`, `refund_returns_collateral_to_both_sides` |
-| Quote security | `tampered_quote_fails_signature_check`, `signature_from_other_key_rejected`, `reused_quote_rejected`, `wrong_contract_rejected`, `expired_quote_rejected` |
-| Exposure netting | `exposure_limit_rejected`, `opposite_positions_net_out` |
-| Vault accounting | `test/vault.rs`: `second_lp_gets_proportional_shares`, `share_price_follows_vault_pnl`, `withdraw_locked_liquidity_fails`; `test/settle.rs`: `many_positions_keep_books_balanced` (`balance == total_assets + Σ open collateral`) |
-| Pause blocks only `open` | `pause_blocks_open_only` |
-
-The Rust math and its TypeScript copy ([`packages/sdk/src/math.ts`](../packages/sdk/src/math.ts))
-run against the same vectors in [`packages/test-vectors`](../packages/test-vectors). The quote
-hash computed in TS matches the one computed by the contract.
-
----
-
-## C. Reproduce the full flow (20 min)
-
-You cannot reuse our LP, hedger or issuer keys, so this level deploys a fresh instance on
-Testnet. Everything is funded by friendbot. Full instructions are in the
-[README quickstart](../README.md#3-reproduce-the-demo-on-your-own-testnet-deployment).
-
-```sh
-# Keys, a test USDC asset + SAC, mints, and the forward contract:
-DEPLOYMENTS=deployments/reviewer.json ./scripts/deploy.sh
-
-# Service (quote + indexer + keeper) on :3917, then the scripted demo:
-createdb -h localhost -U postgres fxlock_reviewer
-DATABASE_URL=postgres://postgres@localhost:5432/fxlock_reviewer \
-DEPLOYMENTS=deployments/reviewer.json ./scripts/demo.sh
-```
-
-The demo prints a numbered step and a Stellar Expert link for every transaction:
-
-1. LP deposit
-2. `GET /quote`, then the hedger opens a position maturing in about 10 minutes
-3. Four transactions rejected on chain: `TooEarly`, `InsufficientFreeLiquidity`,
-   `ExposureLimit`, `FeedExpiresBeforeMaturity`
-4. Wait for maturity; the keeper settles at `maturity + 120 s` (keeper log shown)
-5. Vault state after settlement (the locked amount is released)
-
-`SKIP_WAIT=1` stops after step 3. The missing-tick and refund evidence needs more than 24 hours.
-See `open-hold-position.ts` and `hold-evidence.ts` in the README.
-
-**Before running, check the oracle feed:** the Reflector EUR feed on Testnet has an expiry
-that its sponsor extends. If `expires` returns a value earlier than your planned maturity plus
-12 hours, `open` will (correctly) fail with `FeedExpiresBeforeMaturity`.
-
-```sh
-stellar contract invoke --id CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W \
-  --network testnet --source-account <any-funded-key> --send=no -- expires --asset '{"Other":"EUR"}'
-```
-
-### Optional: web app
-
-The README's [web app section](../README.md#4-web-app-optional) runs the hedger and LP UI
-locally with Freighter on Testnet. This UI was planned for SOW 3 and was built early for the
-demo; it is not part of the SOW 1 evidence.
-
----
-
-## Known Testnet limitations
-
-- **The Reflector FX Testnet feed sometimes repeats the same EUR price for hours.** Ticks still
-  arrive on time with correct timestamps, so a demo P&L can be just the spread.
-- **Test USDC** is an FXLock-issued asset wrapped in a SAC, not Circle USDC.
-- **Oracle history** is readable for about 22 hours. This is why the missing-tick evidence uses a
-  position settled more than a day after maturity.
-- **Out of scope for SOW 1:** more currency pairs, rate-differential pricing, a fallback oracle,
-  early close, physical delivery, monitoring, audit and Mainnet.
+**Note:** the "USDC" here is a test token issued by FXLock for this demo, not real USDC. It has
+no value.
