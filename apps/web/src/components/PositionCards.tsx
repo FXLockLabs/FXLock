@@ -1,9 +1,16 @@
+import { useState } from "react";
 import type { Position } from "../api";
 import { amount, countdown, dateTime, price, signed } from "../format";
+import { PositionDetail } from "./PositionDetail";
 import { Sk, StatusPill, TxLink } from "./ui";
 
-/** The connected hedger's positions as cards: countdown while open, outcome once closed. */
-export function PositionCards({ rows, now }: { rows: Position[] | null; now: number }) {
+/**
+ * The connected hedger's positions as cards: countdown while open, outcome once closed.
+ * Clicking a card opens its full detail.
+ */
+export function PositionCards({ rows, now, spot = null }: { rows: Position[] | null; now: number; spot?: bigint | null }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const detail = selected === null ? undefined : rows?.find((p) => p.id === selected);
   if (!rows) {
     return (
       <div className="pos-grid" aria-busy="true">
@@ -40,11 +47,18 @@ export function PositionCards({ rows, now }: { rows: Position[] | null; now: num
     return <p className="muted empty">No positions yet. Lock a rate above and it will show up here.</p>;
   return (
     <div className="pos-grid">
+      {detail && <PositionDetail position={detail} now={now} spot={spot} onClose={() => setSelected(null)} />}
       {rows.map((p) => {
         const left = p.maturity - now;
         const pnl = p.pnl ? BigInt(p.pnl) : null;
         return (
-          <article key={p.id} className={`pos-card ${p.status.toLowerCase()}`}>
+          <article
+            key={p.id}
+            className={`pos-card clickable ${p.status.toLowerCase()}`}
+            onClick={(e) => {
+              if (!(e.target as HTMLElement).closest("a, button")) setSelected(p.id);
+            }}
+          >
             <header>
               <span className={`side ${p.side === "BuyEUR" ? "buy" : "sell"}`}>
                 {p.side === "BuyEUR" ? "Pay EUR" : "Receive EUR"}
@@ -100,6 +114,9 @@ export function PositionCards({ rows, now }: { rows: Position[] | null; now: num
               <TxLink hash={p.open_tx} label="open" />
               {p.settle_tx && <TxLink hash={p.settle_tx} label="settle" />}
               {p.refund_tx && <TxLink hash={p.refund_tx} label="refund" />}
+              <button type="button" className="pos-details" onClick={() => setSelected(p.id)}>
+                Details →
+              </button>
             </div>
           </article>
         );

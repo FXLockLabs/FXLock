@@ -329,7 +329,7 @@ export function HedgePanel(props: {
 
       <Card title="My positions" aside={rows && rows.length > 0 && <span className="muted">{rows.length}</span>}>
         {address ? (
-          <PositionCards rows={rows} now={now} />
+          <PositionCards rows={rows} now={now} spot={spot} />
         ) : (
           <p className="muted empty">Connect Freighter to see your positions.</p>
         )}
