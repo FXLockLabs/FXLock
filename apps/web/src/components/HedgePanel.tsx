@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, ApiError, type Account, type Market, type QuoteResponse, type Side } from "../api";
+import { api, ApiError, type Account, type Market, type Position, type QuoteResponse, type Side } from "../api";
 import { PayoffChart } from "../charts/PayoffChart";
 import { amount, countdown, dateTime, explain, price } from "../format";
 import { useNow, usePoll } from "../hooks";
@@ -37,6 +37,16 @@ export function HedgePanel(props: {
   const [formError, setFormError] = useState<string | null>(null);
 
   const mine = usePoll(address ? () => api.positions(address) : null, 10_000, [address]);
+  // Positions this tab just opened. The indexer picks up the `opened` event 10-30 s later, so
+  // show them right away from the submitted quote until the server list includes them.
+  const [pending, setPending] = useState<Position[]>([]);
+  const rows =
+    mine.data === null && pending.length === 0
+      ? null
+      : [
+          ...pending.filter((p) => p.hedger === address && !mine.data?.some((s) => s.id === p.id)),
+          ...(mine.data ?? []),
+        ];
 
   const validNotional = /^\d+(\.\d{1,7})?$/.test(notional) && Number(notional) > 0;
   const expiresIn = quote ? quote.quote.quote_expiry - now : 0;
@@ -75,9 +85,34 @@ export function HedgePanel(props: {
         detail: `Rate locked at ${price(quote.quote.strike)} USD/EUR until ${dateTime(quote.quote.maturity)}.`,
         hash: r.hash,
       });
+      const q = quote.quote;
+      setPending((ps) => [
+        {
+          id: Number(r.value),
+          hedger: q.hedger,
+          side: q.side,
+          notional: q.notional,
+          strike: q.strike,
+          cap_bps: q.cap_bps,
+          maturity: q.maturity,
+          collateral: quote.collateral,
+          fee: quote.fee,
+          status: "OPEN",
+          hold: false,
+          open_tx: r.hash,
+          settle_tx: null,
+          refund_tx: null,
+          settle_price: null,
+          pnl: null,
+          hedger_out: null,
+          vault_out: null,
+        },
+        ...ps,
+      ]);
       setQuote(null);
-      mine.reload();
       reloadAccount();
+      // Catch the indexer as soon as it has the event instead of waiting for the next 10 s poll.
+      for (const ms of [0, 4_000, 8_000, 15_000, 25_000]) setTimeout(() => void mine.reload(), ms);
     } catch (e) {
       notify({ kind: "error", title: "Could not open position", detail: explain((e as ApiError).code, (e as Error).message) });
     } finally {
@@ -292,9 +327,9 @@ export function HedgePanel(props: {
         </Card>
       </div>
 
-      <Card title="My positions" aside={mine.data && mine.data.length > 0 && <span className="muted">{mine.data.length}</span>}>
+      <Card title="My positions" aside={rows && rows.length > 0 && <span className="muted">{rows.length}</span>}>
         {address ? (
-          <PositionCards rows={mine.data} now={now} />
+          <PositionCards rows={rows} now={now} />
         ) : (
           <p className="muted empty">Connect Freighter to see your positions.</p>
         )}
