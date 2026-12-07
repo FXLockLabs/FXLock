@@ -48,11 +48,17 @@ Railway use the Dockerfiles.
    | `KEEPER_SECRET` | `stellar keys show fxlock-keeper` |
    | `ISSUER_SECRET` | `stellar keys show fxlock-usdc-issuer` (the faucet is disabled without it) |
 
-   **`HOLD_POSITION_IDS=0` must be set before the first start.** Position #0 is the
-   evidence position for `InsufficientTicks` + refund; while its maturity ticks are still in
-   the oracle history a keeper without this variable would settle it.
+   `HOLD_POSITION_IDS` lists positions the keeper must not settle. Set it only for a
+   position kept open on purpose (on the evidence contract this was `0`, the
+   `InsufficientTicks` + refund position). The hosted web app contract has none, so leave it
+   unset there, or the keeper would skip the first position a user opens.
+
+   **Switching to another forward contract:** change `FORWARD_CONTRACT_ID` and
+   `INDEXER_START_LEDGER` and redeploy. On startup the service notices the new contract and
+   clears the positions of the old one (they stay on chain); the log shows
+   `forward contract changed from …`.
 3. Deploy. The log shows `schema up to date` and `FXLock service listening on :<port>`, then
-   one keeper line per minute (`[Keeper] round: … on hold: #0`).
+   one keeper line per minute (`[Keeper] round: …`).
 
 ## 3. `web` service
 

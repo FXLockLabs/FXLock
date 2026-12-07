@@ -4,7 +4,7 @@ This guide is for reviewers who don't write code. You need only a web browser an
 Freighter wallet extension. There is no installing software, no terminal and no real money:
 everything runs on the **Stellar Testnet** with test tokens.
 
-**Web app:** <WEB_APP_URL>
+**Web app:** <https://fxlockweb-production.up.railway.app>
 
 It takes about **25 minutes**, most of it waiting for your forward contract to mature.
 

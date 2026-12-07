@@ -9,12 +9,18 @@ export const PG_POOL = Symbol("PG_POOL");
 @Injectable()
 class DbLifecycle implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger("Db");
-  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
+  constructor(
+    @Inject(PG_POOL) private readonly pool: Pool,
+    private readonly repo: PositionsRepo,
+    private readonly config: AppConfig,
+  ) {}
 
   async onModuleInit() {
     await waitForDatabase(this.pool, this.log);
     for (const sql of MIGRATIONS) await this.pool.query(sql);
     this.log.log("schema up to date");
+    const previous = await this.repo.bindContract(this.config.forwardContractId);
+    if (previous) this.log.warn(`forward contract changed from ${previous}: cleared positions of the old deployment`);
   }
 
   async onModuleDestroy() {

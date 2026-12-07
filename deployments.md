@@ -16,6 +16,19 @@ Explorer: <https://stellar.expert/explorer/testnet>
 Config: `max_cap_bps = 2000`, `max_notional = 1,000,000 EUR`, `max_net_exposure = 500,000 EUR`,
 `max_tenor = 90 days`, `min_ticks = 4`, `grace = 12 h`, `tick = 300 s`.
 
+## Hosted web app deployment
+
+The web app and the demo video use a second instance of the same contract (same wasm hash,
+keys, oracle and test USDC), deployed on 2026-12-07 so the video starts from an empty vault.
+All SOW 1 evidence below is on the first deployment above. Machine-readable copy:
+[`deployments/testnet-v2.json`](deployments/testnet-v2.json).
+
+| What | ID / transaction |
+| --- | --- |
+| Forward contract (web app) | [`CDLYGHUMI6ZU2WIAJY6UXLFTZOXSX5KMZQ7J7O2K4CKLGLE5NYXQLFBB`](https://stellar.expert/explorer/testnet/contract/CDLYGHUMI6ZU2WIAJY6UXLFTZOXSX5KMZQ7J7O2K4CKLGLE5NYXQLFBB) |
+| Deployment | [`1e7b0546…`](https://stellar.expert/explorer/testnet/tx/1e7b054691fe719e2e6c7d6e7fc6afac7f6a8bd8f3c5bbbc9ada1e72daea7fd2) |
+| Initial LP deposit, 200,000 USDC | [`1f78e6d5…`](https://stellar.expert/explorer/testnet/tx/1f78e6d5329ae678a074dae0f55858d41491c15d07f23c62611b676c60b12e56) |
+
 ## Evidence
 
 | Deliverable | Evidence | Transaction |

@@ -111,6 +111,42 @@ export class PositionsRepo {
     return r.rows[0]?.value;
   }
 
+  /**
+   * Binds the positions table to one forward contract. Position ids restart at 0 on every
+   * deployment, so rows from a previous contract would collide with the new ones (and a
+   * terminal status is never overwritten). When the service starts against a different
+   * contract than last time, the old rows are dropped: they remain on chain.
+   * Returns the previous contract when rows were cleared.
+   */
+  async bindContract(contract: string): Promise<string | undefined> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      let previous: string | undefined = (
+        await client.query(`SELECT value FROM indexer_state WHERE key = 'positions_contract' FOR UPDATE`)
+      ).rows[0]?.value;
+      if (!previous) {
+        // Databases created before this binding existed: infer it from the per-contract cursor.
+        const cursors = await client.query(`SELECT key FROM indexer_state WHERE key LIKE 'events_cursor:%'`);
+        if (cursors.rows.length === 1) previous = (cursors.rows[0].key as string).slice("events_cursor:".length);
+      }
+      const reset = previous !== undefined && previous !== contract;
+      if (reset) await client.query("TRUNCATE positions");
+      await client.query(
+        `INSERT INTO indexer_state (key, value) VALUES ('positions_contract', $1)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [contract],
+      );
+      await client.query("COMMIT");
+      return reset ? previous : undefined;
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
   async setState(key: string, value: string): Promise<void> {
     await this.pool.query(
       `INSERT INTO indexer_state (key, value) VALUES ($1, $2)

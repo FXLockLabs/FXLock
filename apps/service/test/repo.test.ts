@@ -59,4 +59,25 @@ describe("indexer writes (Postgres)", () => {
     await repo.setState("events_cursor", "def");
     expect(await repo.getState("events_cursor")).toBe("def");
   });
+  it("keeps positions when the service restarts on the same contract", async () => {
+    expect(await repo.bindContract("CONTRACT_A")).toBeUndefined();
+    await apply(openedEvent(0));
+    expect(await repo.bindContract("CONTRACT_A")).toBeUndefined();
+    expect(await repo.get(0)).toBeDefined();
+  });
+
+  it("clears positions of a previous deployment when the contract changes", async () => {
+    await repo.bindContract("CONTRACT_A");
+    await apply(openedEvent(0));
+    expect(await repo.bindContract("CONTRACT_B")).toBe("CONTRACT_A");
+    expect(await repo.get(0)).toBeUndefined();
+    expect(await repo.getState("positions_contract")).toBe("CONTRACT_B");
+  });
+
+  it("infers the bound contract of an older database from its events cursor", async () => {
+    await repo.setState("events_cursor:CONTRACT_A", "cursor-1");
+    await apply(openedEvent(0));
+    expect(await repo.bindContract("CONTRACT_B")).toBe("CONTRACT_A");
+    expect(await repo.get(0)).toBeUndefined();
+  });
 });

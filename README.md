@@ -10,7 +10,8 @@ oracle settlement, quote service and keeper. A hedger / LP web app (planned for 
 included early for the demo.
 
 - **Forward contract:** [`CDMBJM7S…U5SS`](https://stellar.expert/explorer/testnet/contract/CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS)
-- **Reviewer guide (no coding needed, browser + Freighter):** [`docs/reviewer-guide.md`](docs/reviewer-guide.md)
+- **Web app (Testnet):** <https://fxlockweb-production.up.railway.app>, on a second instance of the contract, [`CDLYGHUM…LFBB`](https://stellar.expert/explorer/testnet/contract/CDLYGHUMI6ZU2WIAJY6UXLFTZOXSX5KMZQ7J7O2K4CKLGLE5NYXQLFBB)
+- **Reviewer guide (no coding needed, browser + Freighter):** [`docs/fxlock-reviewer-guide.md`](docs/fxlock-reviewer-guide.md)
 - **Evidence (every transaction hash):** [`deployments.md`](deployments.md)
 - **Architecture, formulas, oracle rules:** [`docs/architecture.md`](docs/architecture.md)
 
