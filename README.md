@@ -45,7 +45,7 @@ the refund of a position whose oracle ticks were missing.
 | PostgreSQL | 14+ reachable from `DATABASE_URL` (only for the service / demo) |
 
 ```sh
-git clone https://github.com/FXLockLabs/FXLock.git && cd FXLock
+git clone https://github.com/FXLockLabs/FXLockS.git && cd FXLockS
 pnpm install
 ```
 
