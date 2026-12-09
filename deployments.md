@@ -19,7 +19,8 @@ Config: `max_cap_bps = 2000`, `max_notional = 1,000,000 EUR`, `max_net_exposure 
 ## Hosted web app deployment
 
 The web app and the demo video use a second instance of the same contract (same wasm hash,
-keys, oracle and test USDC), deployed on 2026-12-07 so the video starts from an empty vault.
+keys, oracle and test USDC), deployed on 2026-12-07 for a clean demo: seeded with two LPs and a
+mix of positions by [`scripts/seed-demo.ts`](scripts/seed-demo.ts). Demo video: <https://drive.google.com/file/d/1SpH020zHItSgDDkbLmCEHFEAgWXv8jfr/view?usp=sharing>.
 All SOW 1 evidence below is on the first deployment above. Machine-readable copy:
 [`deployments/testnet-v2.json`](deployments/testnet-v2.json).
 

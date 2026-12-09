@@ -11,6 +11,7 @@ included early for the demo.
 
 - **Forward contract:** [`CDMBJM7S…U5SS`](https://stellar.expert/explorer/testnet/contract/CDMBJM7SVVQXGYHBI6TDJ2FTH6VY3XHA6RU4YICCBEEA2THFMFIAU5SS)
 - **Web app (Testnet):** <https://fxlockweb-production.up.railway.app>, on a second instance of the contract, [`CDLYGHUM…LFBB`](https://stellar.expert/explorer/testnet/contract/CDLYGHUMI6ZU2WIAJY6UXLFTZOXSX5KMZQ7J7O2K4CKLGLE5NYXQLFBB)
+- **Demo video (narrated, full cycle):** <https://drive.google.com/file/d/1SpH020zHItSgDDkbLmCEHFEAgWXv8jfr/view?usp=sharing>
 - **Reviewer guide (no coding needed, browser + Freighter):** [`docs/fxlock-reviewer-guide.md`](docs/fxlock-reviewer-guide.md)
 - **Evidence (every transaction hash):** [`deployments.md`](deployments.md)
 - **Architecture, formulas, oracle rules:** [`docs/architecture.md`](docs/architecture.md)
